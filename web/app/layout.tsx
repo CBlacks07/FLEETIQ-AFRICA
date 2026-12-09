@@ -1,0 +1,17 @@
+import '@fontsource-variable/inter';
+import './globals.css';
+import type { Metadata, Viewport } from 'next';
+import type { ReactNode } from 'react';
+import { Avis } from '@/composants/avis';
+
+export const metadata: Metadata = {
+  // L'adresse du site, pour l'image affichée quand on partage le lien
+  metadataBase: new URL(process.env.ADRESSE_WEB ?? 'http://localhost:3101'),
+  title: { default: 'Fleetiq Africa', template: '%s | Fleetiq Africa' },
+  robots: 'noindex',
+};
+export const viewport: Viewport = { themeColor: '#0B3B2F' };
+
+export default function Racine({ children }: { children: ReactNode }) {
+  return <html lang="fr"><body>{children}<Avis /></body></html>;
+}

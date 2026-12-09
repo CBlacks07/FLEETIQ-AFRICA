@@ -1,0 +1,102 @@
+import Link from 'next/link';
+import { Action } from '@/composants/action';
+import { Chiffres, Entete, Telephone, Vide } from '@/composants/affichage';
+import { MesAppareils } from '@/composants/mes-appareils';
+import { Tableau } from '@/composants/tableau';
+import { api } from '@/lib/api';
+import { dateHeure, fcfa, initiales } from '@/lib/format';
+import type { ModeleContrat, Parametres, Personne } from '@/lib/types';
+
+export const metadata = { title: 'Paramètres' };
+
+export default async function PageParametres() {
+  const [p, agents, moi, modele] = await Promise.all([
+    api<Parametres>('parametres'), api<(Personne & { actif: boolean })[]>('agents'), api<{ nom: string }>('auth/moi'), api<ModeleContrat>('modele-contrat'),
+  ]);
+  const version = modele.versions[0]!;
+  return (
+    <>
+      <Entete titre="Paramètres" />
+      <MesAppareils retour="/parametres" />
+      <section className="bloc">
+        <div className="bloc-titre">
+          <h2>Nouveaux contrats</h2>
+          <Action bouton="Modifier" titre="Modifier les montants habituels" valider="Enregistrer" fait="Montants modifiés" methode="PUT" chemin="parametres" texte="Les contrats déjà signés ne changent pas."
+            champs={[
+              { nom: 'montantTotal', label: 'Montant total (FCFA)', type: 'nombre', valeur: p.montantTotal },
+              { nom: 'montantHebdo', label: 'Montant par semaine (FCFA)', type: 'nombre', valeur: p.montantHebdo },
+              { nom: 'tauxCommission', label: 'Commission (%)', type: 'pourcent', valeur: p.tauxCommission / 100 },
+              { nom: 'penalite', label: 'Pénalité par semaine en retard (FCFA)', type: 'nombre', valeur: p.penalite },
+            ]} />
+        </div>
+        <Chiffres liste={[
+          { label: 'Montant total', valeur: fcfa(p.montantTotal) },
+          { label: 'Par semaine', valeur: fcfa(p.montantHebdo) },
+          { label: 'Durée', valeur: `${Math.ceil(p.montantTotal / p.montantHebdo)} semaines` },
+          { label: 'Commission', valeur: `${(p.tauxCommission / 100).toLocaleString('fr-FR')} %` },
+          { label: 'Pénalité', valeur: fcfa(p.penalite) },
+        ]} />
+      </section>
+      <section className="bloc">
+        <div className="bloc-titre">
+          <h2>Modèle de contrat</h2>
+          <span className="actions">
+            <a className="bouton" href={`/api/modele-contrat/${version.version}/apercu`} target="_blank" rel="noreferrer">Voir l’aperçu</a>
+            <Link className="bouton" href="/parametres/contrat">Modifier le modèle</Link>
+          </span>
+        </div>
+        <p>Version {version.version}, {version.auteur ? `modifiée par ${version.auteur} le ${dateHeure(version.date)}` : 'modèle de départ, à faire relire par un juriste'}.</p>
+        <p className="doux">Le bouton « Générer le contrat » d’un candidat ou d’un remplacement le remplit avec le dossier, la moto et les montants.</p>
+      </section>
+      <section className="bloc">
+        <div className="bloc-titre">
+          <h2>Collecte des espèces</h2>
+          <Action bouton="Modifier" titre="Lieu et heure de collecte" valider="Enregistrer" fait="Collecte modifiée" methode="PUT" chemin="parametres/collecte"
+            texte="Les conducteurs autorisés à payer en espèces verront ce texte."
+            champs={[{ nom: 'collecte', label: 'Lieu, jour et heure', type: 'texte', valeur: p.collecte, facultatif: true, aide: 'Par exemple : Station de Bè, samedi de 14h à 17h.', max: 300 }]} />
+        </div>
+        <p className={p.collecte ? undefined : 'doux'}>{p.collecte || 'Pas encore indiqué.'}</p>
+      </section>
+      <section className="bloc">
+        <div className="bloc-titre">
+          <h2>Agents de collecte</h2>
+          <Action bouton="Ajouter un agent" icone="ajouter" valider="Ajouter l’agent" fait="Agent ajouté" chemin="agents" champs={[{ nom: 'nom', label: 'Nom et prénoms' }, { nom: 'telephone', label: 'Téléphone', type: 'tel' }]} />
+        </div>
+        {agents.length ? (
+          <Tableau lignes={agents} cle={(a) => a.id} colonnes={[
+            { titre: 'Nom', cellule: (a) => <span className="moto-ligne"><span className="initiales" aria-hidden>{initiales(a.nom)}</span>{a.nom}</span> },
+            { titre: 'Téléphone', cellule: (a) => <Telephone numero={a.telephone} /> },
+            { titre: 'Compte', cellule: (a) => <span className={`statut ${a.actif ? 'bon' : 'neutre'}`}>{a.actif ? 'Actif' : 'Désactivé'}</span> },
+            { titre: 'Actions', nombre: true, muet: true, cellule: (a) => a.actif
+              ? <div className="actions sur-une-ligne">
+                <Action bouton="Téléphone perdu" style="leger" chemin={`utilisateurs/${a.id}/appareils/retirer`} titre={`Retirer les appareils de ${a.nom} ?`}
+                  valider="Retirer ses appareils" fait="Appareils retirés" texte="Ses téléphones ne s’ouvriront plus avec l’empreinte ou le code : il devra se reconnecter avec un code SMS sur son numéro." />
+                <Action bouton="Désactiver" titre={`Désactiver le compte de ${a.nom} ?`} valider="Désactiver" fait="Compte désactivé" style="danger" methode="PATCH" chemin={`utilisateurs/${a.id}/actif`} fixe={{ actif: false }} texte="Cet agent ne pourra plus se connecter." />
+              </div>
+              : <Action bouton="Réactiver" titre={`Réactiver le compte de ${a.nom} ?`} valider="Réactiver" fait="Compte réactivé" style="leger" methode="PATCH" chemin={`utilisateurs/${a.id}/actif`} fixe={{ actif: true }} texte="Cet agent pourra de nouveau se connecter et encaisser." /> },
+          ]} />
+        ) : <Vide icone="conducteur">Aucun agent.</Vide>}
+      </section>
+      <section className="bloc">
+        <div className="bloc-titre">
+          <h2>Votre nom</h2>
+          <Action bouton="Modifier" titre="Modifier votre nom" valider="Enregistrer" fait="Nom modifié" methode="PUT" chemin="auth/nom"
+            texte="Il s’affiche en haut des pages et dans le journal."
+            champs={[{ nom: 'nom', label: 'Nom et prénoms', valeur: moi.nom, max: 200 }]} />
+        </div>
+        <p>{moi.nom}</p>
+      </section>
+      <section className="bloc">
+        <div className="bloc-titre">
+          <h2>Votre mot de passe</h2>
+          <Action bouton="Changer" titre="Choisir un mot de passe" valider="Enregistrer" fait="Mot de passe changé" chemin="auth/mot-de-passe" texte="Vos autres appareils seront déconnectés."
+            champs={[
+              { nom: 'ancien', label: 'Mot de passe actuel', type: 'ancien-password' },
+              { nom: 'motDePasse', label: 'Nouveau mot de passe', type: 'password', aide: '12 caractères minimum.' },
+            ]} />
+        </div>
+        <p className="doux">Il est demandé à chaque connexion, avec un code envoyé par SMS.</p>
+      </section>
+    </>
+  );
+}

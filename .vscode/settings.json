@@ -1,0 +1,16 @@
+{
+  // Les dossiers fabriqués par Next : si VS Code les lit, next dev plante sous Windows
+  "files.watcherExclude": {
+    "**/.next/**": true,
+    "**/.next-*/**": true,
+    "**/node_modules/**": true
+  },
+  "files.exclude": {
+    "**/.next": true,
+    "**/.next-*": true
+  },
+  "search.exclude": {
+    "**/.next": true,
+    "**/.next-*": true
+  }
+}

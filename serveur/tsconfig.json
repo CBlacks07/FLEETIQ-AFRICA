@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2023", "module": "NodeNext", "strict": true, "noUncheckedIndexedAccess": true,
+    "experimentalDecorators": true, "emitDecoratorMetadata": true,
+    "types": ["node", "multer"], "skipLibCheck": true, "outDir": "dist", "rootDir": "."
+  },
+  "include": ["src", "test"]
+}

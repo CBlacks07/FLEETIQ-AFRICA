@@ -1,0 +1,11 @@
+{
+  "name": "fleetiq-africa",
+  "private": true,
+  "scripts": {
+    "installer": "npm install && npm --prefix moteur install && npm --prefix serveur install && npm --prefix web install",
+    "dev": "concurrently -n serveur,web -c blue,yellow \"npm --prefix serveur run dev\" \"npm --prefix web run dev\""
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

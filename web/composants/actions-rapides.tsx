@@ -1,0 +1,38 @@
+import { Action } from './action';
+import { fcfa } from '@/lib/format';
+import type { Conducteur, Investisseur, MotoAvecInvestisseur } from '@/lib/types';
+
+export function AjouterMoto({ investisseurs, style }: { investisseurs: Investisseur[]; style?: 'principal' }) {
+  return (
+    <Action bouton="Ajouter une moto" icone="ajouter" style={style} chemin="motos" valider="Ajouter la moto" fait="Moto ajoutée" champs={[
+      { nom: 'investisseur', label: 'Investisseur', type: 'choix', options: investisseurs.map((i) => ({ valeur: i.id, label: i.nom })) },
+      { nom: 'plaque', label: 'Plaque' },
+      { nom: 'chassis', label: 'Numéro de châssis' },
+      { nom: 'marque', label: 'Marque' },
+      { nom: 'modele', label: 'Modèle' },
+      { nom: 'dateAchat', label: 'Date d’achat', type: 'date' },
+      { nom: 'prixAchat', label: 'Prix d’achat (FCFA)', type: 'nombre', valeur: 1300000 },
+      { nom: 'gpsId', label: 'Identifiant du boîtier GPS', facultatif: true },
+      { nom: 'photos', label: 'Photos', type: 'photos', facultatif: true, max: 6, aide: '6 au maximum. Par exemple : devant, côté et arrière.' },
+    ]} />
+  );
+}
+
+// Les espèces d'un conducteur autorisé, sans passer par la fiche de sa moto
+export function EncaisserEspeces({ motos, conducteurs }: { motos: MotoAvecInvestisseur[]; conducteurs: Conducteur[] }) {
+  const autorises = new Set(conducteurs.filter((c) => c.especesAutorisees && c.contrat).map((c) => c.id));
+  const options = motos
+    .filter((m) => m.conducteur && autorises.has(m.conducteur.id))
+    .sort((a, b) => b.montantDu - a.montantDu)
+    .map((m) => ({ valeur: conducteurs.find((c) => c.id === m.conducteur!.id)!.contrat!, label: `${m.plaque}, ${m.conducteur!.nom}${m.montantDu ? `, doit ${fcfa(m.montantDu)}` : ''}` }));
+  return (
+    <Action bouton="Encaisser des espèces" icone="billet" valider="Enregistrer le paiement" fait="Paiement enregistré" chemin="paiements/especes" avecId
+      texte="Seuls les conducteurs autorisés à payer en espèces sont proposés."
+      champs={[
+        { nom: 'contrat', label: 'Conducteur', type: 'choix', options, ...(!options.length && { aide: 'Aucun conducteur n’est autorisé à payer en espèces.' }) },
+        { nom: 'montant', label: 'Montant reçu (FCFA)', type: 'nombre' },
+        { nom: 'date', label: 'Date et heure', type: 'instant', facultatif: true, aide: 'Laissez vide si vous venez de recevoir l’argent.' },
+        { nom: 'photo', label: 'Photo du reçu papier', type: 'fichier', facultatif: true },
+      ]} />
+  );
+}

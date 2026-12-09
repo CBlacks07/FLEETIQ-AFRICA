@@ -1,0 +1,270 @@
+import Link from 'next/link';
+import { Action, type Champ } from '@/composants/action';
+import { ACTIONS, Carnet, Chiffres, ContratsGeneres, Entete, Pastille, StatutDeMoto, Telephone, Vide } from '@/composants/affichage';
+import { Galerie } from '@/composants/galerie';
+import { Tableau } from '@/composants/tableau';
+import { api } from '@/lib/api';
+import { date, dateHeure, fcfa, MODES } from '@/lib/format';
+import type { Conducteur, Contrat, ContratGenere, FicheMoto, Paiement } from '@/lib/types';
+
+export const metadata = { title: 'Fiche moto' };
+
+const PHOTOS_MAX = 6;
+const MOTIF: Champ = { nom: 'motif', label: 'Motif', type: 'texte' };
+const FINS = { remplace: 'Remplacé', resilie: 'Résilié', solde: 'Soldé', actif: 'Actif', suspendu: 'Suspendu' };
+const PENALITES = { due: ['À payer', 'mauvais'], reglee: ['Réglée', 'bon'], annulee: ['Annulée', 'neutre'] } as const;
+
+function Encaisser({ contrat, style }: { contrat: Contrat; style?: 'principal' | 'leger' }) {
+  return (
+    <Action bouton="Encaisser des espèces" icone="billet" valider="Enregistrer le paiement" fait="Paiement enregistré" chemin="paiements/especes" fixe={{ contrat: contrat.id }} avecId style={style}
+      texte={`${contrat.conducteur.nom} doit ${fcfa(contrat.montantDu)}.`}
+      champs={[
+        { nom: 'montant', label: 'Montant reçu (FCFA)', type: 'nombre', valeur: contrat.montantDu || undefined },
+        { nom: 'date', label: 'Date et heure', type: 'instant', facultatif: true, aide: 'Laissez vide si vous venez de recevoir l’argent.' },
+        { nom: 'photo', label: 'Photo du reçu papier', type: 'fichier', facultatif: true },
+      ]} />
+  );
+}
+
+function Paiements({ contrat }: { contrat: Contrat }) {
+  const { paiements } = contrat;
+  if (!paiements.length) return <Vide icone="billet">Aucun paiement pour l’instant.</Vide>;
+  return (
+    <>
+      <TableauPaiements paiements={paiements.slice(0, 10)} />
+      {paiements.length > 10 && (
+        <details>
+          <summary>Voir les paiements plus anciens ({paiements.length - 10})</summary>
+          <TableauPaiements paiements={paiements.slice(10)} />
+        </details>
+      )}
+    </>
+  );
+}
+
+function TableauPaiements({ paiements }: { paiements: Paiement[] }) {
+  const detail = (p: Paiement) => p.recu && ([['échéance', p.recu.echeance], ['retard', p.recu.retard], ['pénalités', p.recu.penalites], ['surplus', p.recu.surplus]] as const)
+    .filter(([, m]) => m > 0).map(([nom, m]) => `${nom} ${fcfa(m)}`).join(', ');
+  return (
+    <Tableau lignes={paiements} cle={(p) => p.id} classe={(p) => p.annule ? 'annule' : undefined} colonnes={[
+      { titre: 'Date', cellule: (p) => <span className="insecable">{dateHeure(p.date)}</span> },
+      { titre: 'Montant', nombre: true, cellule: (p) => <strong>{fcfa(p.montant)}</strong> },
+      { titre: 'Mode', cellule: (p) => <span>{MODES[p.mode]}{p.recuPapier && <><br /><a className="petit" href={`/api/fichiers/${p.recuPapier}`} target="_blank" rel="noreferrer">Reçu papier</a></>}</span> },
+      { titre: 'Détail', cellule: detail },
+      { titre: 'Actions', nombre: true, muet: true, cellule: (p) => p.annule
+        ? <span className="doux petit">Annulé : {p.motifAnnulation}</span>
+        : <Action bouton="Annuler" titre="Annuler ce paiement" valider="Annuler le paiement" fait="Paiement annulé" style="danger"
+            texte={`${fcfa(p.montant)} du ${date(p.date)}. Tous les totaux seront recalculés et le paiement restera visible dans l’historique.`}
+            chemin={`paiements/${p.id}/annuler`} champs={[MOTIF]} /> },
+    ]} />
+  );
+}
+
+export default async function PageMoto({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const [moto, conducteurs, generes] = await Promise.all([
+    api<FicheMoto>(`motos/${id}`), api<Conducteur[]>('conducteurs'), api<ContratGenere[]>(`contrats-generes?moto=${id}`),
+  ]);
+  const dernier = moto.contrats.find((c) => c.statut === 'actif' || c.statut === 'suspendu') ?? moto.contrats[0];
+  const enCours = dernier?.statut === 'actif' || dernier?.statut === 'suspendu' ? dernier : undefined;
+  const anciens = moto.contrats.filter((c) => c !== enCours);
+  const especes = conducteurs.find((c) => c.id === enCours?.conducteur.id)?.especesAutorisees;
+  const libres = conducteurs.filter((c) => c.actif && !c.contrat);
+  // Un candidat accepté peut prendre la suite d'un conducteur. Pour une moto libre, il passe par sa candidature
+  const choisir = (liste: Conducteur[]): Champ => ({
+    nom: 'conducteur', label: 'Conducteur', type: 'choix', options: liste.map((c) => ({ valeur: c.id, label: c.candidat ? `${c.nom} (candidat accepté)` : c.nom })),
+    ...(!liste.length && { aide: 'Aucun conducteur disponible. Ajoutez-en un dans la page Conducteurs.' }),
+  });
+
+  return (
+    <>
+      <Entete titre={<span className="plaque">{moto.plaque}</span>} retour={['/motos', 'Toutes les motos']}
+        texte={<>{moto.marque} {moto.modele}, investisseur <Link href={`/investisseurs/${moto.investisseur.id}`}>{moto.investisseur.nom}</Link></>}>
+        {moto.statut === 'libre' && (
+          <Action bouton="Créer un contrat" icone="fichier" fait="Contrat créé" style="principal" chemin="contrats" fixe={{ moto: id }}
+            texte="Les montants habituels des paramètres s’appliquent si vous laissez les cases vides."
+            champs={[
+              choisir(libres.filter((c) => !c.candidat)),
+              { nom: 'debut', label: 'Début du contrat', type: 'instant', facultatif: true, aide: 'Vide : le contrat commence maintenant.' },
+              { nom: 'premiereEcheance', label: 'Premier samedi de paiement', type: 'date', facultatif: true, aide: 'Vide : au moins 7 jours après le début.' },
+              { nom: 'montantTotal', label: 'Montant total (FCFA)', type: 'nombre', facultatif: true },
+              { nom: 'montantHebdo', label: 'Montant par semaine (FCFA)', type: 'nombre', facultatif: true },
+              { nom: 'tauxCommission', label: 'Commission (%)', type: 'pourcent', facultatif: true },
+            ]} />
+        )}
+        {enCours && especes && <Encaisser contrat={enCours} style="principal" />}
+        {enCours?.statut === 'actif' && (
+          <Action bouton="Noter une coupure" titre="Noter une coupure moteur" valider="Noter la coupure" fait="Coupure notée" style="danger" chemin={`motos/${id}/evenements`} fixe={{ type: 'coupure' }}
+            texte="Coupez d’abord le moteur sur la plateforme GPS. Le contrat passera en suspendu."
+            champs={[{ nom: 'note', label: 'Note', type: 'texte', facultatif: true }]} />
+        )}
+        {enCours?.statut === 'suspendu' && (
+          <Action bouton="Noter la remise en marche" fait="Remise en marche notée" chemin={`motos/${id}/evenements`} fixe={{ type: 'remise_en_marche' }} style="principal"
+            texte="Remettez d’abord le moteur en marche sur la plateforme GPS. Le contrat redeviendra actif." />
+        )}
+      </Entete>
+
+      <div className="colonnes">
+        <section className="bloc">
+          <div className="bloc-titre">
+            <span className="actions">
+              <StatutDeMoto statut={moto.statut} />
+              {enCours && <span>{enCours.conducteur.nom}, <Telephone numero={enCours.conducteur.telephone} /></span>}
+            </span>
+            {moto.finPrevue && moto.statut !== 'cedee' && <span className="doux">Fin prévue le {date(moto.finPrevue)}</span>}
+          </div>
+          <Chiffres liste={[
+            { label: 'Déjà payé', valeur: fcfa(moto.totalPaye) },
+            { label: 'Reste à payer', valeur: fcfa(moto.resteAPayer) },
+            { label: 'Semaines payées', valeur: `${moto.semainesPayees} sur ${moto.semainesTotal}` },
+            { label: 'Retard', valeur: fcfa(moto.retard), alerte: moto.retard > 0 },
+            { label: 'Pénalités dues', valeur: fcfa(moto.penalitesDues), alerte: moto.penalitesDues > 0 },
+            { label: 'Surplus', valeur: fcfa(moto.surplus) },
+          ]} />
+        </section>
+        <section className="bloc">
+          <div className="bloc-titre">
+            <h2>Photos</h2>
+            {moto.photos.length < PHOTOS_MAX && (
+              <Action bouton="Ajouter des photos" icone="photo" style="leger" valider="Ajouter" fait="Photos ajoutées" chemin={`motos/${id}/photos`}
+                texte="L’investisseur et le conducteur les verront aussi." champs={[{ nom: 'photos', label: 'Photos', type: 'photos', max: PHOTOS_MAX - moto.photos.length }]} />
+            )}
+          </div>
+          {moto.photos.length ? <Galerie photos={moto.photos} plaque={moto.plaque} moto={id} /> : <Vide icone="photo">Aucune photo de cette moto.</Vide>}
+        </section>
+      </div>
+
+      {dernier && (
+        <section className="bloc">
+          <div className="bloc-titre">
+            <h2>Carnet de paiement</h2>
+            <span className="doux">{dernier.conducteur.nom}, {fcfa(dernier.parametres.montantHebdo)} par semaine, {fcfa(dernier.parametres.montantTotal)} en tout</span>
+          </div>
+          <Carnet echeances={dernier.echeances} enCours={dernier === enCours} />
+        </section>
+      )}
+
+      {enCours && (
+        <section className="bloc">
+          <h2>Paiements</h2>
+          {!especes && <p className="doux petit">Ce conducteur paie en mobile money. Pour encaisser des espèces, autorisez-les dans la page <Link href="/conducteurs">Conducteurs</Link>.</p>}
+          <Paiements contrat={enCours} />
+        </section>
+      )}
+
+      <div className="colonnes">
+        <div className="pile">
+          {enCours && enCours.penalites.length > 0 && (
+            <section className="bloc">
+              <h2>Pénalités</h2>
+              <Tableau lignes={enCours.penalites.toReversed()} cle={(p) => p.echeance} colonnes={[
+                { titre: 'Semaine', cellule: (p) => `Semaine ${p.echeance}` },
+                { titre: 'Date', cellule: (p) => date(p.date) },
+                { titre: 'Montant', nombre: true, cellule: (p) => fcfa(p.montant) },
+                { titre: 'État', cellule: (p) => <span className={`statut ${PENALITES[p.statut][1]}`}>{PENALITES[p.statut][0]}</span> },
+                { titre: 'Actions', nombre: true, muet: true, cellule: (p) => p.statut === 'due' && (
+                  <Action bouton="Annuler" titre={`Annuler la pénalité de la semaine ${p.echeance}`} valider="Annuler la pénalité" fait="Pénalité annulée"
+                    texte={`Le conducteur ne devra plus ces ${fcfa(p.montant)}.`} style="danger" chemin={`contrats/${enCours.id}/penalites/${p.echeance}/annuler`} champs={[MOTIF]} />
+                ) },
+              ]} />
+            </section>
+          )}
+
+          {anciens.map((c) => (
+            <section className="bloc" key={c.id}>
+              <div className="bloc-titre">
+                <h2>Ancien contrat, {c.conducteur.nom}</h2>
+                <span className="statut neutre">{FINS[c.statut]}</span>
+              </div>
+              <p className="doux">
+                Commencé le {date(c.parametres.debut)}{c.parametres.arreteLe && `, arrêté le ${date(c.parametres.arreteLe)} (${c.motifFin})`}.
+              </p>
+              {c.statut !== 'solde' && (
+                <p>{c.detteAbandonnee ? 'Sa dette a été annulée.' : c.montantDu > 0
+                  ? `Il reste ${fcfa(c.retard)} de retard et ${fcfa(c.penalitesDues)} de pénalités à son nom.` : 'Ce conducteur ne doit plus rien.'}</p>
+              )}
+              {(c.montantDu > 0 || c.surplus > 0) && (
+                <div className="actions">
+                  {c.montantDu > 0 && <Encaisser contrat={c} />}
+                  {c.montantDu > 0 && <Action bouton="Annuler la dette" fait="Dette annulée" style="danger" chemin={`contrats/${c.id}/solde-sortie`} fixe={{ action: 'abandonner_dette' }}
+                    texte={`${c.conducteur.nom} ne devra plus ${fcfa(c.montantDu)}. Vous ne pourrez pas revenir en arrière.`} champs={[MOTIF]} />}
+                  {c.surplus > 0 && <Action bouton={`Rendre ${fcfa(c.surplus)}`} titre="Noter le surplus rendu" valider="Noter comme rendu" fait="Surplus noté comme rendu" chemin={`contrats/${c.id}/solde-sortie`}
+                    fixe={{ action: 'rendre_surplus' }} texte={`Rendez d’abord ${fcfa(c.surplus)} à ${c.conducteur.nom}, puis notez-le ici.`}
+                    champs={[{ nom: 'motif', label: 'Comment l’argent a été rendu', type: 'texte' }]} />}
+                </div>
+              )}
+              <details><summary>Voir ses paiements ({c.paiements.length})</summary><Paiements contrat={c} /></details>
+            </section>
+          ))}
+
+          <section className="bloc">
+            <h2>La moto</h2>
+            <Chiffres liste={[
+              { label: 'Châssis', valeur: moto.chassis },
+              { label: 'Achetée le', valeur: date(moto.dateAchat) },
+              { label: 'Prix d’achat', valeur: fcfa(moto.prixAchat) },
+              { label: 'Boîtier GPS', valeur: moto.gpsId ?? 'Non renseigné' },
+            ]} />
+            {enCours && (
+              <div className="actions">
+                <Action bouton="Générer le contrat du remplaçant" icone="fichier" valider="Générer le PDF" fait="Contrat généré" chemin={`contrats/${enCours.id}/remplacement/contrat`}
+                  texte="Le PDF est rempli avec le dossier du nouveau conducteur et les montants choisis. Faites-le signer, puis remplacez le conducteur."
+                  champs={[
+                    { ...choisir(libres), label: 'Nouveau conducteur' },
+                    { nom: 'type', label: 'Contrat du nouveau conducteur', type: 'choix', valeur: 'reprise', options: [
+                      { valeur: 'reprise', label: `Reprend le reste à payer (${fcfa(moto.resteAPayer)})` }, { valeur: 'nouveau', label: 'Nouveau contrat complet' }] },
+                    { nom: 'dateEffet', label: 'Date du changement', type: 'instant', facultatif: true, aide: 'Vide : maintenant.' },
+                    { nom: 'premiereEcheance', label: 'Premier samedi de paiement', type: 'date', facultatif: true, aide: 'Vide : au moins 7 jours après le changement.' },
+                  ]} />
+                <Action bouton="Remplacer le conducteur" fait="Conducteur remplacé" chemin={`contrats/${enCours.id}/remplacer`}
+                  texte={`Le contrat de ${enCours.conducteur.nom} s’arrête et son compte est désactivé.`}
+                  champs={[
+                    { ...choisir(libres), label: 'Nouveau conducteur' },
+                    { nom: 'motif', label: 'Motif', type: 'choix', options: [
+                      { valeur: 'abandon', label: 'Abandon' }, { valeur: 'faute', label: 'Faute' }, { valeur: 'accord', label: 'Accord' }, { valeur: 'autre', label: 'Autre' }] },
+                    { nom: 'type', label: 'Contrat du nouveau conducteur', type: 'choix', valeur: 'reprise', options: [
+                      { valeur: 'reprise', label: `Reprend le reste à payer (${fcfa(moto.resteAPayer)})` }, { valeur: 'nouveau', label: 'Nouveau contrat complet' }] },
+                    { nom: 'dateEffet', label: 'Date du changement', type: 'instant', facultatif: true, aide: 'Vide : maintenant.' },
+                    { nom: 'signe', label: 'Contrat signé', type: 'fichier', facultatif: true, aide: 'Obligatoire pour un candidat accepté.' },
+                    { nom: 'note', label: 'Note', type: 'texte', facultatif: true },
+                  ]} />
+                <Action bouton="Résilier le contrat" fait="Contrat résilié" style="danger" chemin={`contrats/${enCours.id}/resilier`} champs={[MOTIF]}
+                  texte={`La moto n’aura plus de conducteur et le compte de ${enCours.conducteur.nom} sera désactivé.`} />
+              </div>
+            )}
+            {generes.length > 0 && (
+              <details>
+                <summary>Contrats générés pour cette moto ({generes.length})</summary>
+                <ContratsGeneres liste={generes} />
+              </details>
+            )}
+          </section>
+        </div>
+
+        <section className="bloc">
+          <div className="bloc-titre">
+            <h2>Événements</h2>
+            <Action bouton="Noter un événement" style="leger" valider="Enregistrer" fait="Événement noté" chemin={`motos/${id}/evenements`}
+              champs={[
+                { nom: 'type', label: 'Type', type: 'choix', options: [{ valeur: 'relance', label: 'Relance du conducteur' }, { valeur: 'incident', label: 'Incident' }] },
+                { nom: 'note', label: 'Note', type: 'texte' },
+              ]} />
+          </div>
+          {!moto.evenements.length && <Vide icone="journal">Aucun événement.</Vide>}
+          <ul className="journal">
+            {moto.evenements.map((e) => (
+              <li key={e.id}>
+                <Pastille action={e.type} />
+                <div>
+                  <strong>{e.type === 'changement_conducteur' ? 'Changement de conducteur' : ACTIONS[e.type]}</strong>
+                  {e.note && <span>{e.note}</span>}
+                  <span className="doux petit">{dateHeure(e.date)}, {e.auteur}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </>
+  );
+}

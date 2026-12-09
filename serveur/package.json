@@ -1,0 +1,44 @@
+{
+  "name": "serveur-tricycles",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "npm --prefix ../moteur run build && tsc",
+    "start": "node --env-file=.env dist/src/main.js",
+    "dev": "npm run build && npm start",
+    "migrer": "npm run build && node --env-file=.env --env-file=.env.admin dist/src/migrer.js",
+    "creer-gestionnaire": "node --env-file=.env --env-file=.env.admin dist/src/creer-gestionnaire.js",
+    "test": "npm run build && node --env-file=.env --env-file=.env.admin --test \"dist/test/*.test.js\"",
+    "oubli-gestionnaire": "node --env-file=.env --env-file=.env.admin dist/src/oubli-gestionnaire.js",
+    "sauvegarder": "node --env-file=.env --env-file=.env.admin dist/src/sauvegarde.js sauvegarder",
+    "essai-restauration": "node --env-file=.env --env-file=.env.admin dist/src/sauvegarde.js essayer",
+    "restaurer": "node --env-file=.env --env-file=.env.admin dist/src/sauvegarde.js restaurer"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1",
+    "@nestjs/common": "^11.2.12",
+    "@nestjs/core": "^11.2.12",
+    "@nestjs/platform-express": "^11.2.12",
+    "@nestjs/schedule": "^6.1.3",
+    "@nestjs/throttler": "^6.8.0",
+    "helmet": "^8.3.0",
+    "moteur-tricycles": "file:../moteur",
+    "pdfkit": "^0.21.0",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^22.20.7",
+    "@types/pdfkit": "^0.17.7",
+    "@types/pg": "^8.23.1",
+    "typescript": "5.9"
+  }
+}

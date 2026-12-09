@@ -1,0 +1,12 @@
+/* FLEETIQ AFRICA — couleurs de la marque */
+:root {
+  --fq-vert: #0E5B47;           /* couleur principale : textes, en-têtes, boutons */
+  --fq-vert-fonce: #0B3B2F;     /* fonds foncés, barre de navigation, survol des boutons */
+  --fq-ambre: #F5A623;          /* accent : sur fond vert, badges, icônes, alertes */
+  --fq-gris: #5E6B66;           /* textes secondaires sur fond blanc */
+  --fq-gris-clair: #9FC2B6;   /* textes secondaires sur fond vert foncé */
+  --fq-fond: #F5F7F6;          /* fond des écrans */
+  --fq-blanc: #FFFFFF;
+  --fq-police: "Inter", system-ui, sans-serif;
+}
+/* Règle : jamais de texte ambre sur fond blanc (contraste insuffisant). */

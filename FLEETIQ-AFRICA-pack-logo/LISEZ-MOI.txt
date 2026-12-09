@@ -1,0 +1,24 @@
+PACK LOGO FLEETIQ AFRICA (proposition 2 « Repère », centre « Flotte »), réalisé par K-TECH
+
+Charte graphique FLEETIQ AFRICA.pdf   Règles d'utilisation (2 pages)
+
+01-logo/            Logo horizontal, vertical et compact (sans AFRICA, pour les petites tailles)
+                    Versions : couleur (fond clair), blanc (fond vert foncé),
+                    noir (impression N&B), monochrome-blanc (photo, fond foncé)
+                    svg/ = vectoriel, pour le site, la web app et l'imprimeur
+                    png/ = fond transparent, plusieurs largeurs
+02-symbole/         Le repère seul (+ version simplifiée pour les petites tailles)
+03-icones-application/
+    android/        play-store-512.png, mipmap-*/ic_launcher.png,
+                    adaptative/ (premier plan + arrière-plan)
+    ios/            AppIcon-1024.png (App Store) et tailles iPhone/iPad
+    web-app/        icônes 192 et 512 + versions « maskable »
+04-favicon/         favicon.ico, favicon.svg, PNG 16/32/48, apple-touch-icon,
+                    site.webmanifest, a-coller-dans-le-head.html
+05-reseaux-sociaux/ Photo de profil, WhatsApp Business, couverture Facebook,
+                    bannière LinkedIn, image de partage de lien (og-image)
+06-couleurs/        couleurs.css (variables pour les développeurs)
+
+Couleurs : vert #0E5B47 · ambre #F5A623 · vert foncé #0B3B2F · gris #5E6B66
+Police   : Inter (gratuite, Google Fonts) - ExtraBold, SemiBold, Regular
+Les textes des fichiers SVG sont vectorisés : la police n'a pas besoin d'être installée.

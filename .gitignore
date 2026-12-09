@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env
+stockage/
+.env.admin
+sauvegardes/
+
+# Documents du client, pas sur le dépôt public
+*.docx
+~$*
