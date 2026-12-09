@@ -1,7 +1,7 @@
 import { Carnet, Chiffres, Retour, StatutDeMoto, Telephone, Vide } from '@/composants/affichage';
 import { Galerie } from '@/composants/galerie';
 import { api } from '@/lib/api';
-import { date, fcfa, MODES } from '@/lib/format';
+import { date, fcfa, MODES, rythme } from '@/lib/format';
 import type { FicheMotoInvestisseur, Paiement } from '@/lib/types';
 
 export const metadata = { title: 'Fiche moto' };
@@ -72,7 +72,10 @@ export default async function PageMoto({ params }: { params: Promise<{ id: strin
             { label: 'Reste à payer', valeur: fcfa(m.resteAPayer) },
             { label: 'Retard', valeur: fcfa(m.retard), alerte: m.retard > 0 },
             { label: 'Avance', valeur: fcfa(m.surplus) },
-            ...(m.finPrevue && m.semainesRestantes > 0 ? [{ label: 'Fin prévue', valeur: date(m.finPrevue) }] : []),
+            ...(m.finPrevue && m.semainesRestantes > 0 ? [
+              { label: 'Fin prévue', valeur: date(m.finPrevue) },
+              { label: 'Rythme', valeur: rythme(m.semainesEnRetard, m.semainesDAvance), alerte: m.semainesEnRetard > 0 },
+            ] : []),
           ]} />
           <Carnet echeances={m.echeances} enCours={m.conducteur !== null} />
         </section>

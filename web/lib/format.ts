@@ -11,6 +11,11 @@ const jourHeure = new Intl.DateTimeFormat('fr-FR', {
 
 export const fcfa = (n: number) => `${nombre.format(n)} F`.replace(/\s/g, '\u00a0');
 export const date = (d: string) => jour.format(new Date(d));
+// Où en est le conducteur par rapport au contrat signé
+export const rythme = (retard: number, avance: number) =>
+  retard > 0 ? `${retard} semaine${retard > 1 ? 's' : ''} de retard`
+  : avance > 0 ? `${avance} semaine${avance > 1 ? 's' : ''} d’avance`
+  : 'dans les temps';
 export const dateHeure = (d: string) => jourHeure.format(new Date(d)).replace(' ', ' à ');
 
 // 2026-12 devient décembre 2026

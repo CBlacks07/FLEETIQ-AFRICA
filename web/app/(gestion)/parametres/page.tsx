@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Action } from '@/composants/action';
 import { Chiffres, Entete, Telephone, Vide } from '@/composants/affichage';
 import { MesAppareils } from '@/composants/mes-appareils';
+import { SimulateurContrat } from '@/composants/simulateur-contrat';
 import { Tableau } from '@/composants/tableau';
 import { api } from '@/lib/api';
 import { dateHeure, fcfa, initiales } from '@/lib/format';
@@ -36,6 +37,7 @@ export default async function PageParametres() {
           { label: 'Commission', valeur: `${(p.tauxCommission / 100).toLocaleString('fr-FR')} %` },
           { label: 'Pénalité', valeur: fcfa(p.penalite) },
         ]} />
+        <SimulateurContrat p={p} />
       </section>
       <section className="bloc">
         <div className="bloc-titre">

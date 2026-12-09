@@ -93,7 +93,12 @@ export interface EtatContrat {
   surplus: number;
   // Retard + pénalités + semaine en cours
   montantDu: number;
+  // Au rythme actuel : décalée des semaines de retard, avancée des semaines payées d'avance
   finPrevue: Date;
+  // La date de la dernière semaine, telle que prévue à la signature
+  finInitiale: Date;
+  // Semaines de surplus d'avance (le surplus couvre les semaines suivantes, une à une)
+  semainesDAvance: number;
   commission: number;
   partInvestisseur: number;
   solde: boolean;
@@ -277,6 +282,7 @@ export function calculerContrat(
   const resteCourante = !estArrete && courante.cloture > maintenant ? courante.montant - courante.couvert : 0;
   const derniere = echeances.findLast((e) => e.couvert < e.montant) ?? echeances.at(-1)!;
   const commission = commissionSur(totalPaye);
+  const semainesDAvance = Math.floor(surplus / c.montantHebdo);
 
   return {
     echeances,
@@ -292,7 +298,9 @@ export function calculerContrat(
     penalitesDues,
     surplus,
     montantDu: retard + penalitesDues + resteCourante,
-    finPrevue: new Date(derniere.date.getTime() + semainesEnRetard * SEMAINE),
+    finPrevue: new Date(derniere.date.getTime() + (semainesEnRetard - semainesDAvance) * SEMAINE),
+    finInitiale: echeances.at(-1)!.date,
+    semainesDAvance,
     commission,
     partInvestisseur: totalPaye - commission,
     solde: totalPaye === c.montantTotal && penalitesDues === 0,

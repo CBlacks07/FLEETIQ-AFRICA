@@ -246,6 +246,11 @@ textarea { min-height: 5.5rem; resize: vertical; }
 .formulaire { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.125rem; }
 .champs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.125rem; }
 .champs:empty { display: none; }
+/* Simulateur de contrat, dans les paramètres */
+.simulateur { display: grid; gap: 1rem; border-top: 1px solid var(--fond); padding-top: 1rem; }
+.simulateur summary { font-weight: 600; color: var(--encre); cursor: pointer; }
+.simulateur[open] { gap: 1rem; }
+.simulateur .entrees { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin: 1rem 0; }
 .erreur { background: var(--rouge-pale); color: var(--rouge); padding: 0.75rem 1rem; border-radius: 8px; font-weight: 500; }
 /* SMS simulé, visible seulement pendant les essais */
 .sms-test { background: var(--jaune-pale); color: var(--jaune-texte); border: 1px dashed var(--jaune); padding: 0.75rem 1rem; border-radius: 8px; }

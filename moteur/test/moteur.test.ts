@@ -209,3 +209,19 @@ test('chaque reversement couvre les sommes les plus anciennes, moto par moto', (
   assert.deepEqual(m.get('r2'), [{ moto: 'B', montant: 50 }, { moto: 'A', montant: 70 }]);
   assert.equal(m.has('annule'), false);
 });
+
+test('fin prévue au rythme actuel : reculée par le retard, avancée par les semaines payées d’avance', () => {
+  const fin = genererEcheances(contrat).at(-1)!.date;
+  const semaine = 7 * 24 * 3_600_000;
+  // À l'heure : la date de la signature
+  const aLHeure = calculerContrat(contrat, semaines(3), d('2026-12-20T13:00'));
+  assert.deepEqual([aLHeure.finPrevue, aLHeure.finInitiale, aLHeure.semainesDAvance], [fin, fin, 0]);
+  // Deux semaines sans payer : deux semaines plus tard
+  const enRetard = calculerContrat(contrat, semaines(1), d('2026-12-20T13:00'));
+  assert.equal(enRetard.semainesEnRetard, 2);
+  assert.deepEqual(enRetard.finPrevue, new Date(fin.getTime() + 2 * semaine));
+  // 85 000 F le premier samedi : la semaine, plus 60 000 F d'avance, soit 2 semaines pleines
+  const enAvance = calculerContrat(contrat, [payer('2026-12-05T10:00', 85_000)], d('2026-12-05T18:00'));
+  assert.deepEqual([enAvance.surplus, enAvance.semainesDAvance], [60_000, 2]);
+  assert.deepEqual(enAvance.finPrevue, new Date(fin.getTime() - 2 * semaine));
+});

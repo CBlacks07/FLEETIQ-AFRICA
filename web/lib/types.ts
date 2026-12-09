@@ -52,8 +52,10 @@ export interface Moto {
   semainesRestantes: number;
   semainesTotal: number;
   finPrevue: string | null;
+  finInitiale: string | null;
   retard: number;
   semainesEnRetard: number;
+  semainesDAvance: number;
   penalitesDues: number;
   surplus: number;
   montantDu: number;
@@ -344,6 +346,9 @@ export interface AccueilConducteur {
   semainesPayees: number;
   semainesRestantes: number;
   finPrevue: string;
+  finInitiale: string;
+  semainesEnRetard: number;
+  semainesDAvance: number;
   especesAutorisees: boolean;
   collecte: string;
   enAttente: PaiementLance[];

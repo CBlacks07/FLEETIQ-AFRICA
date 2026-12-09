@@ -4,7 +4,7 @@ import { ACTIONS, Carnet, Chiffres, ContratsGeneres, Entete, Pastille, StatutDeM
 import { Galerie } from '@/composants/galerie';
 import { Tableau } from '@/composants/tableau';
 import { api } from '@/lib/api';
-import { date, dateHeure, fcfa, MODES } from '@/lib/format';
+import { date, dateHeure, fcfa, MODES, rythme } from '@/lib/format';
 import type { Conducteur, Contrat, ContratGenere, FicheMoto, Paiement } from '@/lib/types';
 
 export const metadata = { title: 'Fiche moto' };
@@ -111,7 +111,9 @@ export default async function PageMoto({ params }: { params: Promise<{ id: strin
               <StatutDeMoto statut={moto.statut} />
               {enCours && <span>{enCours.conducteur.nom}, <Telephone numero={enCours.conducteur.telephone} /></span>}
             </span>
-            {moto.finPrevue && moto.statut !== 'cedee' && <span className="doux">Fin prévue le {date(moto.finPrevue)}</span>}
+            {moto.finPrevue && moto.statut !== 'cedee' && (
+              <span className="doux">Fin prévue le {date(moto.finPrevue)}, <span className={moto.semainesEnRetard > 0 ? 'rouge' : moto.semainesDAvance > 0 ? 'vert' : undefined}>{rythme(moto.semainesEnRetard, moto.semainesDAvance)}</span></span>
+            )}
           </div>
           <Chiffres liste={[
             { label: 'Déjà payé', valeur: fcfa(moto.totalPaye) },

@@ -164,6 +164,8 @@ export function synthese(m: MotoCalculee) {
     semainesRestantes: e?.semainesRestantes ?? 0,
     semainesTotal: semainesPayees + (e?.semainesRestantes ?? 0),
     finPrevue: e?.finPrevue ?? null,
+    finInitiale: e?.finInitiale ?? null,
+    semainesDAvance: e?.semainesDAvance ?? 0,
     retard: e?.retard ?? 0,
     semainesEnRetard: e?.semainesEnRetard ?? 0,
     penalitesDues: e?.penalitesDues ?? 0,

@@ -4,7 +4,7 @@ import { Galerie } from '@/composants/galerie';
 import { Icone } from '@/composants/icone';
 import { MaCandidature } from '@/composants/ma-candidature';
 import { api } from '@/lib/api';
-import { date, fcfa, MODES } from '@/lib/format';
+import { date, fcfa, MODES, rythme } from '@/lib/format';
 import type { AccueilConducteur, Candidature } from '@/lib/types';
 
 export const metadata = { title: 'Mon contrat' };
@@ -105,6 +105,12 @@ export default async function Accueil() {
           <div>
             <strong>{a.semainesRestantes > 0 ? `La moto est à vous en ${moisAnnee(a.finPrevue)}` : 'Dernière ligne droite'}</strong>
             <span className="doux petit">Encore {a.semainesRestantes} {a.semainesRestantes > 1 ? 'semaines' : 'semaine'}, {fcfa(a.resteAPayer)}</span>
+            {a.semainesRestantes > 0 && a.semainesEnRetard > 0 && (
+              <span className="rouge petit">{rythme(a.semainesEnRetard, 0)} : rattrapez-les pour l’avoir en {moisAnnee(a.finInitiale)}.</span>
+            )}
+            {a.semainesRestantes > 0 && a.semainesEnRetard === 0 && a.semainesDAvance > 0 && (
+              <span className="vert petit">Bravo, {rythme(0, a.semainesDAvance)} sur le contrat.</span>
+            )}
           </div>
         </section>
       )}
