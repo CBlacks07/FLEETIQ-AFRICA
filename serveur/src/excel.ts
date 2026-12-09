@@ -46,14 +46,35 @@ const FORMATS: Partial<Record<TypeColonne, string>> = {
 
 const bordure = { borderStyle: 'thin', borderColor: LIGNE } as const;
 
+// Montants à droite, dates et petits nombres au centre, texte à gauche
+const alignement = (c: Colonne) => c.type === 'montant' ? 'right' as const : c.type === 'date' || c.type === 'nombre' ? 'center' as const : 'left' as const;
+
 function cellule(v: Valeur, c: Colonne, gras = false): Cell {
-  const style = { ...bordure, fontFamily: POLICE, fontSize: 11, alignVertical: 'center' as const, ...(gras && { fontWeight: 'bold' as const }) };
+  const style = { ...bordure, fontFamily: POLICE, fontSize: 11, alignVertical: 'center' as const, align: alignement(c), indent: 1, ...(gras && { fontWeight: 'bold' as const }) };
   const format = FORMATS[c.type ?? 'texte'];
   if (v === null || v === undefined || v === '') return { ...style, ...(format && { format, type: c.type === 'date' ? Date : c.type === 'telephone' ? String : Number }) } as Cell;
   if (v instanceof Date) return { ...style, value: v, type: Date, format: FORMATS.date! };
-  if (typeof v === 'number') return { ...style, value: v, type: Number, ...(format && { format }), align: 'right' };
-  return { ...style, value: v, type: String, ...(c.type === 'telephone' && { format: '@' }) };
+  if (typeof v === 'number') return { ...style, value: v, type: Number, ...(format && { format }) };
+  if (c.type === 'telephone') return { ...style, value: lisible(v), type: String, format: '@' };
+  return { ...style, value: v, type: String };
 }
+
+// « +22890000001 » devient « +228 90 00 00 01 » : plus lisible, et Excel ne le prend plus pour un nombre mal saisi
+const lisible = (t: string) => t.replace(/^\+228(\d{2})(\d{2})(\d{2})(\d{2})$/, '+228 $1 $2 $3 $4');
+
+// Largeur qui laisse le titre sur une ligne et chaque valeur entière
+function largeur(f: Feuille, i: number): number {
+  const c = f.colonnes[i]!;
+  if (f.aRemplir) return c.largeur;
+  const taille = (v: Valeur) => v instanceof Date ? 10
+    : typeof v === 'number' ? Math.round(v).toLocaleString('fr-FR').length
+    : typeof v === 'string' ? (c.type === 'telephone' ? lisible(v) : v).length : 0;
+  const lignes = [...(f.lignes ?? []).map((l) => l[i]), ...(f.totaux?.includes(i) ? [somme(f, i)] : [])];
+  const plusLongue = Math.max(0, ...lignes.map(taille));
+  return Math.min(50, Math.ceil(Math.max(c.largeur, c.titre.length * 1.15 + 3, plusLongue * 1.1 + 3)));
+}
+
+const somme = (f: Feuille, i: number) => (f.lignes ?? []).reduce((s: number, l) => s + (typeof l[i] === 'number' ? (l[i] as number) : 0), 0);
 
 function lignesFeuille(f: Feuille): Row[] {
   const n = f.colonnes.length;
@@ -62,7 +83,7 @@ function lignesFeuille(f: Feuille): Row[] {
   const vide: Row = [{ value: '', height: 8 }];
   const titres: Row = f.colonnes.map((c) => ({
     value: c.titre, fontFamily: POLICE, fontSize: 11, fontWeight: 'bold', textColor: '#FFFFFF', backgroundColor: NUIT,
-    wrap: true, alignVertical: 'center', height: 34, borderStyle: 'thin', borderColor: NUIT,
+    wrap: Boolean(f.aRemplir), alignVertical: 'center', align: f.aRemplir ? 'left' : alignement(c), indent: 1, height: f.aRemplir ? 34 : 28, borderStyle: 'thin', borderColor: NUIT,
     // Les colonnes obligatoires sont soulignées en jaune
     ...(c.obligatoire && { bottomBorderStyle: 'thick', bottomBorderColor: JAUNE }),
   }));
@@ -74,14 +95,15 @@ function lignesFeuille(f: Feuille): Row[] {
     })));
     for (let i = 0; i < f.aRemplir; i++) lignes.push(f.colonnes.map((c) => cellule(null, c)));
   }
-  for (const l of f.lignes ?? []) lignes.push(f.colonnes.map((c, i) => cellule(l[i], c)));
+  // Des lignes un peu plus hautes que celles d'Excel, pour respirer
+  for (const l of f.lignes ?? []) lignes.push(f.colonnes.map((c, i) => ({ ...(cellule(l[i], c) as object), height: 21 }) as Cell));
   if (!f.aRemplir && !f.lignes?.length) {
     lignes.push([{ value: 'Rien à afficher pour cette période.', fontFamily: POLICE, fontSize: 11, fontStyle: 'italic', textColor: DOUX, columnSpan: n, height: 24, alignVertical: 'center', ...bordure }]);
   }
   if (f.totaux?.length && f.lignes?.length) {
     lignes.push(f.colonnes.map((c, i) => {
-      const total = f.totaux!.includes(i) ? f.lignes!.reduce((s, l) => s + (typeof l[i] === 'number' ? (l[i] as number) : 0), 0) : i === 0 ? 'Total' : null;
-      return { ...(cellule(total, c, true) as object), backgroundColor: ENCRE_PALE, topBorderStyle: 'medium', topBorderColor: NUIT } as Cell;
+      const total = f.totaux!.includes(i) ? somme(f, i) : i === 0 ? 'Total' : null;
+      return { ...(cellule(total, c, true) as object), backgroundColor: ENCRE_PALE, topBorderStyle: 'medium', topBorderColor: NUIT, height: 24 } as Cell;
     }));
   }
   return lignes;
@@ -160,7 +182,7 @@ export async function classeur(feuilles: Feuille[], notice?: Notice): Promise<Bu
     }] : []),
     ...feuilles.map((f) => ({
       sheet: f.nom, data: lignesFeuille(f), showGridLines: false, orientation: 'landscape' as const,
-      columns: f.colonnes.map((c) => ({ width: c.largeur })),
+      columns: f.colonnes.map((_, i) => ({ width: largeur(f, i) })),
       stickyRowsCount: LIGNE_TITRES + (f.aRemplir ? 1 : 0),
     })),
   ];
