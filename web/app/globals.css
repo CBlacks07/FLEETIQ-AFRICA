@@ -864,3 +864,6 @@ section.conditions ul { font-size: 0.9375rem; }
 /* Cinq onglets en bas (agent) : un texte un peu plus petit pour tenir sur les petits téléphones */
 .bas:has(> a:nth-child(5)) a { font-size: 0.75rem; }
 @media (min-width: 48rem) { .bas:has(> a:nth-child(5)) a { font-size: 0.9375rem; } }
+
+/* Bandeau du site d'essai en ligne */
+.bandeau-essai { margin: 0; padding: 0.4rem 1rem; background: var(--jaune-pale); color: var(--jaune-texte); border-bottom: 1px dashed var(--jaune); font-size: 0.8125rem; text-align: center; }

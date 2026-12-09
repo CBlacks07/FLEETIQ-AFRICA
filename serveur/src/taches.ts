@@ -1,13 +1,38 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Controller, Get, Headers, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron, Interval } from '@nestjs/schedule';
 import { Bd } from './bd.js';
 import { dateFr, fcfa, journaliser, notifier, notifierGestionnaire } from './commun.js';
-import { horloge } from './config.js';
+import { Public } from './auth.js';
+import { config, horloge } from './config.js';
 import { chargerMotos, somme } from './etats.js';
 import { Sms } from './sms.js';
 
 const JOUR = 86_400_000;
 const LOME = { timeZone: 'UTC' };
+
+// Le dernier moment prévu avant maintenant, pour une tâche qui passe ces jours-là (0 = dimanche), à ces heures-là
+function dernierCreneau(maintenant: Date, jours: number[] | null, heures: number[] | null, minute: number): Date {
+  const t = new Date(maintenant);
+  t.setUTCMinutes(minute, 0, 0);
+  if (t > maintenant) t.setUTCHours(t.getUTCHours() - 1);
+  for (let i = 0; i < 24 * 8; i++, t.setUTCHours(t.getUTCHours() - 1)) {
+    if ((!jours || jours.includes(t.getUTCDay())) && (!heures || heures.includes(t.getUTCHours()))) break;
+  }
+  return t;
+}
+
+const HEURE = 3_600_000;
+// Sur le site en ligne, rien ne tourne en continu : à chaque passage on lance ce qui aurait dû l'être.
+// Un rappel trop vieux ne sert plus à rien, on le saute
+const PLANNING = [
+  { nom: 'rappelVendredi', jours: [5], heures: [9], minute: 0, delai: 3 * HEURE },
+  { nom: 'rappelSamedi', jours: [6], heures: [8, 15], minute: 0, delai: 3 * HEURE },
+  { nom: 'rappelDimanche', jours: [0], heures: [10], minute: 0, delai: 2 * HEURE },
+  { nom: 'cloturer', jours: null, heures: null, minute: 0, delai: Infinity },
+  { nom: 'alerterGestionnaire', jours: [0], heures: [12], minute: 30, delai: 6 * HEURE },
+  { nom: 'expirerPaiements', jours: null, heures: null, minute: 15, delai: Infinity },
+  { nom: 'nettoyer', jours: null, heures: [3], minute: 45, delai: Infinity },
+] as const;
 
 @Injectable()
 export class Taches {
@@ -96,6 +121,27 @@ export class Taches {
     await this.bd.pool.query("DELETE FROM inscription_code WHERE cree_le < now() - interval '2 days'");
   }
 
+  async rattraper() {
+    const maintenant = horloge.maintenant();
+    for (const t of PLANNING) {
+      const prevu = dernierCreneau(maintenant, t.jours as number[] | null, t.heures as number[] | null, t.minute);
+      // On prend la tâche d'un coup : une seule copie du serveur la lance
+      const { rows: [pris] } = await this.bd.pool.query(
+        `WITH avant AS (SELECT le FROM tache_passage WHERE nom = $1)
+         INSERT INTO tache_passage (nom, le) VALUES ($1, $2) ON CONFLICT (nom) DO UPDATE SET le = EXCLUDED.le
+         WHERE tache_passage.le < $3 RETURNING (SELECT le FROM avant) AS avant`, [t.nom, maintenant, prevu]);
+      // Pas pris, première fois (on ne relance pas le passé) ou trop tard
+      if (!pris?.avant || maintenant.getTime() - prevu.getTime() > t.delai) continue;
+      try {
+        await this[t.nom]();
+      } catch (e) {
+        this.log.error(`${t.nom} : ${(e as Error).message}`);
+        await this.bd.pool.query('UPDATE tache_passage SET le = $2 WHERE nom = $1', [t.nom, pris.avant]);
+      }
+    }
+    await this.envoyerSms();
+  }
+
   @Interval(10_000)
   async envoyerSms() {
     if (this.envoiEnCours) return;
@@ -118,5 +164,18 @@ export class Taches {
     } finally {
       this.envoiEnCours = false;
     }
+  }
+}
+
+// Appelé chaque jour par Vercel, au cas où personne n'utilise le site
+@Controller('taches')
+export class TachesController {
+  constructor(private readonly taches: Taches) {}
+
+  @Public() @Get()
+  async lancer(@Headers('authorization') jeton?: string) {
+    if (!config.CRON_SECRET || jeton !== `Bearer ${config.CRON_SECRET}`) throw new NotFoundException();
+    await this.taches.rattraper();
+    return { fait: true };
   }
 }

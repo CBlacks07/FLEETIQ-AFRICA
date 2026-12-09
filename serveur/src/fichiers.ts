@@ -1,11 +1,15 @@
 import { BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { access, mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { Readable } from 'node:stream';
 import type { Requeteur } from './bd.js';
 import { config } from './config.js';
 
-export const DOSSIER = resolve(config.STOCKAGE);
+// En ligne il n'y a pas de disque qui dure : les fichiers vont dans la base
+const DANS_LA_BASE = config.STOCKAGE === 'base';
+export const DOSSIER = resolve(DANS_LA_BASE ? './stockage' : config.STOCKAGE);
 export const TAILLE_MAX = 5 * 1024 * 1024;
 export const UN_FICHIER = { limits: { fileSize: TAILLE_MAX, files: 1 } };
 export const PHOTOS_MAX = 6;
@@ -27,14 +31,16 @@ export async function avecFichiers<T>(
   if (prets.some((p) => !p.type || (photosSeulement && p.type === 'application/pdf'))) {
     throw new BadRequestException(photosSeulement ? 'Seules les photos JPEG ou PNG sont acceptées' : 'Le fichier doit être une photo (JPEG, PNG) ou un PDF');
   }
-  const effacer = () => Promise.all(prets.map((p) => unlink(join(DOSSIER, p.id)).catch(() => {})));
+  const effacer = () => DANS_LA_BASE ? Promise.resolve() : Promise.all(prets.map((p) => unlink(join(DOSSIER, p.id)).catch(() => {})));
   let gardes = false;
   try {
-    if (prets.length) await mkdir(DOSSIER, { recursive: true });
-    for (const p of prets) await writeFile(join(DOSSIER, p.id), p.f.buffer, { flag: 'wx' });
+    if (prets.length && !DANS_LA_BASE) await mkdir(DOSSIER, { recursive: true });
+    if (!DANS_LA_BASE) for (const p of prets) await writeFile(join(DOSSIER, p.id), p.f.buffer, { flag: 'wx' });
     const resultat = await faire(async (q) => {
       for (const p of prets) {
         await q.query('INSERT INTO fichier (id, nom, type, taille) VALUES ($1, $2, $3, $4)', [p.id, p.f.originalname.slice(0, 200), p.type, p.f.size]);
+        // Dans la même transaction : le fichier et sa fiche arrivent ensemble ou pas du tout
+        if (DANS_LA_BASE) await q.query('INSERT INTO fichier_contenu (fichier, contenu) VALUES ($1, $2)', [p.id, p.f.buffer]);
       }
       gardes = true;
       return prets.map((p) => p.id);
@@ -49,4 +55,14 @@ export async function avecFichiers<T>(
 
 export function avecFichier<T>(f: Express.Multer.File | undefined, faire: (enregistrer: (q: Requeteur) => Promise<string | null>) => Promise<T>): Promise<T> {
   return avecFichiers(f ? [f] : [], (enregistrer) => faire(async (q) => (await enregistrer(q))[0] ?? null));
+}
+
+// Le contenu d'un fichier déjà autorisé, ou null s'il a disparu
+export async function lireFichier(q: Requeteur, id: string): Promise<Readable | null> {
+  if (DANS_LA_BASE) {
+    const { rows: [f] } = await q.query('SELECT contenu FROM fichier_contenu WHERE fichier = $1', [id]);
+    return f ? Readable.from([f.contenu as Buffer]) : null;
+  }
+  const chemin = join(DOSSIER, id);
+  return (await access(chemin).then(() => true, () => false)) ? createReadStream(chemin) : null;
 }

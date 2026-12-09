@@ -11,3 +11,7 @@ sauvegardes/
 # Documents du client, pas sur le dépôt public
 *.docx
 ~$*
+
+# Vercel
+.vercel/
+serveur/public/

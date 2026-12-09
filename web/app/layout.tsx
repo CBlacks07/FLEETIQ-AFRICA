@@ -13,5 +13,15 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#0B3B2F' };
 
 export default function Racine({ children }: { children: ReactNode }) {
-  return <html lang="fr"><body>{children}<Avis /></body></html>;
+  // Sur le site d'essai en ligne, chacun doit savoir que rien n'est réel
+  const essai = process.env.MODE_ESSAI === 'oui';
+  return (
+    <html lang="fr">
+      <body>
+        {essai && <p className="bandeau-essai" role="note">Site d’essai : SMS simulés, aucun vrai paiement. N’y mettez aucune vraie donnée.</p>}
+        {children}
+        <Avis />
+      </body>
+    </html>
+  );
 }

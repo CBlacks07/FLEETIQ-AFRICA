@@ -321,11 +321,11 @@ const nouveauMotDePasse = z.object({
 export class AuthController {
   constructor(private readonly auth: Auth, private readonly sms: Sms) {}
 
-  // Pendant les essais, la page affiche le SMS reçu. Impossible en production : les SMS simulés y sont interdits
+  // Pendant les essais, la page affiche le SMS reçu. Impossible en production, sauf sur le site d'essai
   @Public() @ParMinute(30) @Post('sms-test') @HttpCode(200)
-  smsTest(@Body(new Valider(demandeCode)) b: z.infer<typeof demandeCode>) {
-    if (config.SMS !== 'simule' || config.NODE_ENV === 'production') throw new NotFoundException();
-    return this.sms.dernier(b.telephone) ?? { message: null, le: null };
+  async smsTest(@Body(new Valider(demandeCode)) b: z.infer<typeof demandeCode>) {
+    if (config.SMS !== 'simule' || (config.NODE_ENV === 'production' && config.MODE_ESSAI !== 'oui')) throw new NotFoundException();
+    return (await this.sms.dernier(b.telephone)) ?? { message: null, le: null };
   }
 
   @Public() @ParMinute(15) @Post('code') @HttpCode(204)

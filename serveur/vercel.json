@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci && npm --prefix ../moteur ci",
+  "buildCommand": "npm run build && mkdir -p public && (test -z \"$DATABASE_URL_ADMIN\" || node dist/src/migrer.js)",
+  "outputDirectory": "public",
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 60,
+      "includeFiles": "{images/**,node_modules/@fontsource/inter/files/inter-latin-*-normal.woff,node_modules/pdfkit/js/data/**}"
+    }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
+  "crons": [{ "path": "/taches", "schedule": "0 6 * * *" }]
+}

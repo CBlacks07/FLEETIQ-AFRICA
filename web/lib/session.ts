@@ -5,10 +5,13 @@ export const APPAREIL = 'appareil';
 export const ACCUEILS: Record<string, string> = { gestionnaire: '/', conducteur: '/conducteur', investisseur: '/investisseur', agent: '/agent' };
 export const SERVEUR = process.env.SERVEUR_URL ?? 'http://127.0.0.1:3100';
 
-// Transmet l'adresse du visiteur, pour que le serveur puisse freiner les robots
+// Transmet l'adresse du visiteur, pour que le serveur puisse freiner les robots.
+// En ligne, la clé partagée prouve au serveur que l'adresse vient bien de nous
 export function adresse(h: Headers): Record<string, string> {
   const ip = h.get('x-forwarded-for');
-  return ip ? { 'x-forwarded-for': ip } : {};
+  if (!ip) return {};
+  const cle = process.env.CLE_SITE;
+  return cle ? { 'x-ip-visiteur': ip, 'x-cle-site': cle } : { 'x-forwarded-for': ip };
 }
 
 // Refuse les demandes envoyées depuis un autre site

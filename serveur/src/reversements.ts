@@ -3,9 +3,6 @@ import {
   UploadedFile, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { createReadStream } from 'node:fs';
-import { access } from 'node:fs/promises';
-import { join } from 'node:path';
 import { verifierReversement } from 'moteur-tricycles';
 import { z } from 'zod';
 import { Moi, Roles, TOUS, type Session } from './auth.js';
@@ -13,7 +10,7 @@ import { Bd } from './bd.js';
 import { fcfa, Identifiant, instant, journaliser, montantOuTexte, notifier, notifierGestionnaire, texte, Valider } from './commun.js';
 import { horloge } from './config.js';
 import { chargerMotos, chargerReversements, compteInvestisseur } from './etats.js';
-import { avecFichier, DOSSIER, UN_FICHIER } from './fichiers.js';
+import { avecFichier, lireFichier, UN_FICHIER } from './fichiers.js';
 
 const nouveau = z.object({
   investisseur: z.uuid(),
@@ -126,9 +123,9 @@ export class ReversementsController {
            OR EXISTS (SELECT 1 FROM moto_photo mp JOIN moto m ON m.id = mp.moto WHERE mp.fichier = f.id AND mp.retiree_le IS NULL AND (
              m.investisseur = $3 OR EXISTS (SELECT 1 FROM contrat c WHERE c.moto = m.id AND c.conducteur = $3 AND c.statut IN ('actif', 'suspendu', 'solde')))))`,
       [id, s.role, s.id]);
-    const chemin = join(DOSSIER, id);
-    if (!f || !(await access(chemin).then(() => true, () => false))) throw new NotFoundException('Fichier introuvable');
-    return new StreamableFile(createReadStream(chemin), {
+    const contenu = f ? await lireFichier(this.bd.pool, id) : null;
+    if (!contenu) throw new NotFoundException('Fichier introuvable');
+    return new StreamableFile(contenu, {
       type: f.type, length: f.taille, disposition: `inline; filename*=UTF-8''${encodeURIComponent(f.nom).replace(/['()*]/g, '_')}`,
     });
   }
