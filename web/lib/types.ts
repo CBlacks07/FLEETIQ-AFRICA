@@ -212,7 +212,7 @@ export interface FicheInvestisseur extends Personne, ComptesReversement {
 export interface AReverser extends Personne, ComptesReversement {
   frequence: Frequence;
   total: number;
-  detail: { moto: string; plaque: string; echeance: number; depuis: string; montant: number; jours: number }[];
+  detail: { moto: string; plaque: string; conducteur: string | null; echeance: number; depuis: string; montant: number; jours: number }[];
 }
 
 export type StatutCandidature = 'brouillon' | 'envoyee' | 'en_examen' | 'complement' | 'acceptee' | 'a_signer' | 'active' | 'refusee';

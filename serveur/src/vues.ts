@@ -176,7 +176,13 @@ export class VuesGestionnaireController {
         `SELECT u.id, u.nom, u.telephone, i.mode_reversement AS "modeReversement", json_build_object('yas', i.compte_yas, 'flooz', i.compte_flooz, 'banque', i.compte_banque) AS comptes,
                 i.banque, i.titulaire, i.comptes_modifies_le AS "comptesModifiesLe", i.frequence
          FROM investisseur i JOIN utilisateur u ON u.id = i.id`);
-      const plaques = new Map(motos.map((m) => [m.id, m.plaque]));
+      const parId = new Map(motos.map((m) => [m.id, m]));
+      // Le conducteur qui a payé cette semaine : celui du contrat où se trouve la part
+      const conducteur = (moto: string, echeance: number, depuis: Date) => {
+        const m = parId.get(moto);
+        const c = m?.contrats.find((x) => x.etat.parts.some((p) => p.echeance === echeance && p.date.getTime() === depuis.getTime()));
+        return (c ?? m?.enCours)?.conducteur.nom ?? null;
+      };
       return rows
         .map((i) => {
           const c = comptes.get(i.id);
@@ -184,7 +190,7 @@ export class VuesGestionnaireController {
             ...i,
             total: c?.aReverser ?? 0,
             detail: (c?.detail ?? []).map((d) => ({
-              ...d, plaque: plaques.get(d.moto), jours: Math.floor((maintenant.getTime() - d.depuis.getTime()) / JOUR),
+              ...d, plaque: parId.get(d.moto)?.plaque, conducteur: conducteur(d.moto, d.echeance, d.depuis), jours: Math.floor((maintenant.getTime() - d.depuis.getTime()) / JOUR),
             })),
           };
         })

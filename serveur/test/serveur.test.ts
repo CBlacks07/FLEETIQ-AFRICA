@@ -911,4 +911,8 @@ test('relance par SMS : le message donne la somme due, et un seul SMS par jour',
   const apres = (await ok('patron', 'GET', '/retards')).find((x: { plaque: string }) => x.plaque === 'TG-REP1');
   assert.ok(apres.dernierSms && apres.derniereRelance);
   assert.equal((await bd.query("SELECT count(*)::int n FROM journal WHERE action = 'relance_sms'")).rows[0].n, 1);
+
+  // Le détail à reverser nomme le conducteur qui a payé
+  const compte = (await ok('patron', 'GET', '/a-reverser')).find((i: { nom: string }) => i.nom === 'Afi Reprise');
+  assert.ok(compte.detail.length > 0 && compte.detail.every((d: { conducteur: string }) => d.conducteur === 'Kodjo Reprise'));
 });

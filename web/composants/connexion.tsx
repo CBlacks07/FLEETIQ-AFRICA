@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { envoyer } from '@/lib/envoyer';
+import { telephone as lisible } from '@/lib/format';
 import { SmsTest } from './sms-test';
 
 // telephone puis codeSeul : les conducteurs, et le gestionnaire la première fois
@@ -19,11 +20,37 @@ export function FormulaireConnexion() {
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const attendCode = etape === 'code' || etape === 'codeSeul';
+  // Secondes avant de pouvoir redemander un code (un par minute)
+  const [attente, setAttente] = useState(0);
+  const [renvoye, setRenvoye] = useState(false);
+  const champCode = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (attente <= 0) return;
+    const t = setTimeout(() => setAttente(attente - 1), 1000);
+    return () => clearTimeout(t);
+  }, [attente]);
 
   function changer(e: Etape) {
     setErreur('');
     setCode('');
+    setRenvoye(false);
+    if (e === 'code' || e === 'codeSeul') setAttente(60);
     setEtape(e);
+  }
+
+  // Code expiré ou jamais reçu : on en redemande un, sans tout recommencer
+  async function renvoyer() {
+    setEnvoi(true);
+    setErreur('');
+    const r = etape === 'codeSeul'
+      ? await envoyer('auth/code', 'POST', { telephone })
+      : await envoyer('connexion', 'POST', { telephone, motDePasse });
+    setEnvoi(false);
+    if (r.erreur) return setErreur(r.erreur);
+    setCode('');
+    setAttente(60);
+    setRenvoye(true);
+    champCode.current?.focus();
   }
 
   async function soumettre(e: FormEvent<HTMLFormElement>) {
@@ -34,8 +61,14 @@ export function FormulaireConnexion() {
       ? await envoyer('auth/code', 'POST', { telephone })
       : await envoyer('connexion', 'POST', { telephone, ...(etape !== 'codeSeul' && { motDePasse }), ...(attendCode && { code }) });
     setEnvoi(false);
-    if (r.erreur) setErreur(r.erreur);
-    else if (etape === 'telephone') changer('codeSeul');
+    if (r.erreur) {
+      setErreur(attendCode && r.erreur.endsWith('incorrect') ? `${r.erreur}. Vérifiez le dernier SMS reçu, ou demandez un nouveau code.` : r.erreur);
+      // Le mauvais code est effacé, prêt pour un nouvel essai
+      if (attendCode) {
+        setCode('');
+        champCode.current?.focus();
+      }
+    } else if (etape === 'telephone') changer('codeSeul');
     else if (r.donnees?.codeEnvoye) changer('code');
     else window.location.assign(suite(r.donnees));
   }
@@ -45,12 +78,12 @@ export function FormulaireConnexion() {
       {attendCode ? (
         <div className="champ">
           <label htmlFor="code">Code reçu par SMS</label>
-          <input id="code" inputMode="numeric" pattern="[0-9]{6}" title="6 chiffres" autoComplete="one-time-code" required autoFocus
-            value={code} onChange={(e) => setCode(e.target.value)} />
+          <input id="code" ref={champCode} inputMode="numeric" pattern="[0-9]{6}" title="6 chiffres" autoComplete="one-time-code" required autoFocus
+            value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
           <small>
             {etape === 'code'
-              ? `Le code est envoyé au ${telephone}. Il est valable 10 minutes.`
-              : `Si le ${telephone} se connecte par SMS, le code arrive. Le gestionnaire doit d’abord donner son mot de passe.`}
+              ? `Le code est envoyé au ${lisible(telephone)}. Il est valable 10 minutes.`
+              : `Si le ${lisible(telephone)} se connecte par SMS, le code arrive. Le gestionnaire doit d’abord donner son mot de passe.`}
           </small>
         </div>
       ) : (
@@ -73,6 +106,12 @@ export function FormulaireConnexion() {
       {(etape === 'telephone' || etape === 'codeSeul') && (
         <button type="button" className="bouton" disabled={envoi} onClick={() => changer('motDePasse')}>J’ai un mot de passe</button>
       )}
+      {attendCode && (
+        <button type="button" className="bouton" disabled={envoi || attente > 0} onClick={renvoyer}>
+          {attente > 0 ? `Nouveau code possible dans ${attente} s` : 'Recevoir un nouveau code'}
+        </button>
+      )}
+      {renvoye && <p className="doux petit" role="status">Un nouveau code est parti. Seul le dernier code reçu marche.</p>}
       {etape !== 'telephone' && <button type="button" className="lien" onClick={() => changer('telephone')}>Revenir au début</button>}
     </form>
   );

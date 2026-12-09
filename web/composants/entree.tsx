@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { prenom } from '@/lib/format';
 import { envoyer } from '@/lib/envoyer';
 import { erreurEmpreinte, prouverEmpreinte } from '@/lib/empreinte';
@@ -45,6 +45,7 @@ function Deverrouiller({ c, relire, autreCompte, smsRequis }: { c: Connu; relire
   const [motDePasse, setMotDePasse] = useState('');
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
+  const champCode = useRef<HTMLInputElement>(null);
 
   async function ouvrir(preuve: Record<string, unknown>) {
     setEnvoi(true);
@@ -54,8 +55,13 @@ function Deverrouiller({ c, relire, autreCompte, smsRequis }: { c: Connu; relire
     setEnvoi(false);
     // Plus de confiance (60 jours, trop d'essais) : retour au code SMS
     const encore = await relire();
-    if (!encore) smsRequis(r.erreur);
-    else setErreur(r.erreur);
+    if (!encore) return smsRequis(r.erreur);
+    setErreur(r.erreur);
+    // Le mauvais code est effacé, prêt pour un nouvel essai
+    if (preuve.code !== undefined) {
+      setCode('');
+      champCode.current?.focus();
+    }
   }
 
   async function empreinte() {
@@ -94,7 +100,7 @@ function Deverrouiller({ c, relire, autreCompte, smsRequis }: { c: Connu; relire
             {c.empreinte && <p className="separateur"><span>ou</span></p>}
             <div className="champ">
               <label htmlFor="code-perso">Mon code secret</label>
-              <input id="code-perso" type="password" inputMode="numeric" pattern="[0-9]{4,6}" title="4 à 6 chiffres" autoComplete="off" required
+              <input id="code-perso" ref={champCode} type="password" inputMode="numeric" pattern="[0-9]{4,6}" title="4 à 6 chiffres" autoComplete="off" required
                 autoFocus={!c.empreinte && !c.motDePasse} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
               <small>Les 4 à 6 chiffres choisis sur ce téléphone.</small>
             </div>
