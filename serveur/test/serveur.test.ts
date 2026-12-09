@@ -193,7 +193,7 @@ test('paiement mobile : crédité une seule fois, et seulement si la signature e
   assert.equal((await ok('cond1', 'POST', '/paiements/mobile', demande)).id, id, 'renvoyer la demande ne crée rien de plus');
   assert.equal((await ok('cond1', 'GET', '/conducteur/accueil')).totalPaye, 0);
 
-  const conf = { reference: id, statut: 'reussi', montant: 25_000, frais: 375, referenceOperateur: 'TM-1', date: '2026-12-05T10:00:00Z' };
+  const conf = { reference: id, statut: 'reussi', montant: 25_000, frais: 375, referenceOperateur: 'YAS-1', date: '2026-12-05T10:00:00Z' };
   assert.equal(await webhook(conf, 'a'.repeat(64)), 401);
   assert.equal((await ok('cond1', 'GET', '/conducteur/accueil')).totalPaye, 0);
   assert.deepEqual(await Promise.all([webhook(conf), webhook(conf), webhook(conf)]), [204, 204, 204]);
@@ -201,7 +201,7 @@ test('paiement mobile : crédité une seule fois, et seulement si la signature e
   const a = await ok('cond1', 'GET', '/conducteur/accueil');
   assert.deepEqual([a.totalPaye, a.montantDu, a.semainesPayees, a.maximum], [25_000, 0, 1, 2_475_000]);
   const recu = await ok('cond1', 'GET', `/conducteur/paiements/${id}`);
-  assert.deepEqual([recu.statut, recu.reference, recu.recu.echeance], ['reussi', 'TM-1', 25_000]);
+  assert.deepEqual([recu.statut, recu.reference, recu.recu.echeance], ['reussi', 'YAS-1', 25_000]);
   assert.equal((await appeler('cond2', 'GET', `/conducteur/paiements/${id}`)).statut, 404, 'le reçu d’un autre reste caché');
   const t = await ok('inv1', 'GET', '/investisseur/tableau');
   assert.deepEqual([t.resteARecevoir, t.revenusAVenir], [22_500, 2_227_500]);
@@ -290,7 +290,7 @@ test('paiement validé à 11h59 mais confirmé après 12h : à l’heure', async
   const id = randomUUID();
   await ok('cond1', 'POST', '/paiements/mobile', { id, montant: 25_000, mode: 'yas' });
   aller('2026-12-13T12:03');
-  assert.equal(await webhook({ reference: id, statut: 'reussi', montant: 25_000, referenceOperateur: 'TM-2', date: '2026-12-13T11:59:30Z' }), 204);
+  assert.equal(await webhook({ reference: id, statut: 'reussi', montant: 25_000, referenceOperateur: 'YAS-2', date: '2026-12-13T11:59:30Z' }), 204);
   assert.equal((await ok('cond1', 'GET', '/conducteur/accueil')).penalites.length, 0);
 });
 
