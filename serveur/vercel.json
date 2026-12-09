@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci --include=dev && npm --prefix ../moteur ci --include=dev",
-  "buildCommand": "npm run build && mkdir -p public && (test -z \"$DATABASE_URL_ADMIN\" || node dist/src/migrer.js)",
+  "buildCommand": "npm run build && mkdir -p public && printf \"User-agent: *\\nDisallow: /\\n\" > public/robots.txt && (test -z \"$DATABASE_URL_ADMIN\" || node dist/src/migrer.js)",
   "outputDirectory": "public",
   "functions": {
     "api/index.js": {
