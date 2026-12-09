@@ -7,6 +7,7 @@ import { initiales } from '@/lib/format';
 import { Icone } from './icone';
 import { Marque } from './marque';
 import { Quitter } from './quitter';
+import { Recherche } from './recherche';
 
 const TITRES = ['Pilotage', 'Parc', 'Suivi'];
 const GROUPES = [
@@ -15,7 +16,9 @@ const GROUPES = [
   [['/demandes', 'Demandes de modification', 'candidature'], ['/journal', 'Journal', 'journal'], ['/exports', 'Exports Excel', 'fichier'], ['/notifications', 'Notifications', 'message'], ['/parametres', 'Paramètres', 'reglages']],
 ] as const;
 
-export function Menu({ nom, nonLues, candidatures, demandes }: { nom: string; nonLues: number; candidatures: number; demandes: number }) {
+interface Props { nom: string; nonLues: number; candidatures: number; demandes: number; retards: number; aReverser: number }
+
+export function Menu({ nom, nonLues, candidatures, demandes, retards, aReverser }: Props) {
   const ici = usePathname();
   const [ouvert, setOuvert] = useState(false);
   return (
@@ -23,6 +26,7 @@ export function Menu({ nom, nonLues, candidatures, demandes }: { nom: string; no
       <div className="menu-haut">
         <Marque clair />
         <span className="espace">Espace gestionnaire</span>
+        <Recherche />
         <button type="button" className="rond" aria-label={ouvert ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}><Icone nom={ouvert ? 'fermer' : 'menu'} /></button>
       </div>
       <div className={`menu-liste ${ouvert ? 'ouverte' : ''}`}>
@@ -34,6 +38,8 @@ export function Menu({ nom, nonLues, candidatures, demandes }: { nom: string; no
                 <li key={lien}>
                   <Link href={lien} prefetch={false} onClick={() => setOuvert(false)} aria-current={(lien === '/' ? ici === '/' : ici.startsWith(lien)) ? 'page' : undefined}>
                     <Icone nom={icone} />{label}
+                    {lien === '/retards' && retards > 0 && <span className="compteur">{retards}<span className="cache"> en retard</span></span>}
+                    {lien === '/a-reverser' && aReverser > 0 && <span className="compteur">{aReverser}<span className="cache"> investisseurs à payer</span></span>}
                     {lien === '/candidatures' && candidatures > 0 && <span className="compteur">{candidatures}<span className="cache"> nouvelles</span></span>}
                     {lien === '/demandes' && demandes > 0 && <span className="compteur">{demandes}<span className="cache"> en attente</span></span>}
                     {lien === '/notifications' && nonLues > 0 && <span className="compteur">{nonLues}<span className="cache"> non lues</span></span>}

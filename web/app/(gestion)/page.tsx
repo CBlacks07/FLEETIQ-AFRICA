@@ -3,6 +3,7 @@ import { AjouterMoto, EncaisserEspeces } from '@/composants/actions-rapides';
 import { JournalCourt, STATUTS_MOTO, Vide } from '@/composants/affichage';
 import { GraphiqueEncaissements } from '@/composants/graphique-encaissements';
 import { Icone, type NomIcone } from '@/composants/icone';
+import { ChampRecherche } from '@/composants/recherche';
 import { api } from '@/lib/api';
 import { fcfa, prenom } from '@/lib/format';
 import type { AReverser, Caisse, Conducteur, Investisseur, MotoAvecInvestisseur, StatutMoto, Tableau as TableauDeBord } from '@/lib/types';
@@ -73,10 +74,7 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
   return (
     <>
       <div className="outils">
-        <form action="/motos" role="search" className="recherche">
-          <Icone nom="chercher" />
-          <input name="q" type="search" placeholder="Plaque, conducteur, investisseur…" aria-label="Chercher une moto par plaque, conducteur ou investisseur" />
-        </form>
+        <ChampRecherche />
         <span className="actions">
           <EncaisserEspeces motos={motos} conducteurs={conducteurs} />
           {investisseurs.length > 0 && <AjouterMoto investisseurs={investisseurs} style="principal" />}

@@ -9,9 +9,11 @@ export default async function Gestion({ children }: { children: ReactNode }) {
     // Un serveur pas encore relancé ne connaît pas les demandes : le menu s'affiche quand même
     api<DemandeProfilGestion[]>('demandes-profil').catch(() => []),
   ]);
+  // Les compteurs ne doivent jamais empêcher la page de s'afficher
+  const compteurs = await api<{ retards: number; aReverser: number }>('compteurs').catch(() => ({ retards: 0, aReverser: 0 }));
   return (
     <div className="cadre">
-      <Menu nom={moi.nom} nonLues={notifications.filter((n) => !n.lu).length} candidatures={candidatures.filter((c) => c.statut === 'envoyee').length} demandes={demandes.length} />
+      <Menu nom={moi.nom} nonLues={notifications.filter((n) => !n.lu).length} candidatures={candidatures.filter((c) => c.statut === 'envoyee').length} demandes={demandes.length} retards={compteurs.retards} aReverser={compteurs.aReverser} />
       <main className="page">{children}</main>
     </div>
   );

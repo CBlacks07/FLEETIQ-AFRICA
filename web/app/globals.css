@@ -503,6 +503,8 @@ input.gros { font: 800 2rem/1.2 var(--police); min-height: 4rem; letter-spacing:
 .recherche { flex: 1 1 18rem; max-width: 26rem; display: flex; align-items: center; gap: 0.5rem; height: 2.75rem; padding: 0 0.75rem; border: 1px solid var(--ligne); border-radius: 8px; background: var(--papier); color: var(--texte-doux); }
 .recherche:focus-within { border-color: var(--encre); outline: 3px solid var(--encre-pale); }
 .recherche input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; color: var(--texte); outline: 0; }
+button.recherche { font: inherit; cursor: pointer; text-align: left; }
+button.recherche:hover { border-color: var(--encre); color: var(--texte); }
 .entete h1 + * { margin: 0; }
 .badge-echeance { display: inline-flex; align-items: center; gap: 0.5rem; background: var(--jaune-pale); color: var(--jaune-texte); font-weight: 700; padding: 0.375rem 0.75rem; border-radius: 99px; }
 .badge-echeance .icone { width: 1rem; height: 1rem; stroke-width: 2; }
@@ -873,6 +875,26 @@ section.conditions ul { font-size: 0.9375rem; }
 
 /* Le SMS tel qu'il sera reçu */
 .apercu-sms { margin: 0; padding: 0.875rem 1rem; background: var(--encre-pale); border-radius: 14px 14px 14px 4px; font-size: 0.9375rem; line-height: 1.5; color: var(--texte); max-width: 30rem; }
+
+/* Recherche rapide */
+.recherche-ouvrir { display: flex; align-items: center; gap: 0.625rem; width: 100%; min-height: 2.5rem; padding: 0 0.75rem; border: 1px solid rgb(255 255 255 / 0.18); border-radius: 8px; background: rgb(255 255 255 / 0.06); color: var(--nuit-texte); font: inherit; font-size: 0.9375rem; cursor: pointer; }
+.recherche-ouvrir:hover { background: rgb(255 255 255 / 0.12); color: #fff; }
+.recherche-ouvrir span { flex: 1; text-align: left; }
+.recherche-ouvrir kbd { font: inherit; font-size: 0.75rem; padding: 0.0625rem 0.375rem; border: 1px solid rgb(255 255 255 / 0.25); border-radius: 4px; }
+dialog.fenetre-recherche { width: min(36rem, calc(100vw - 1.5rem)); align-self: start; margin-top: 12vh; }
+.recherche-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 55vh; overflow-y: auto; }
+.recherche-liste li { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.625rem; border-radius: 8px; cursor: pointer; }
+.recherche-liste li[aria-selected='true'] { background: var(--encre-pale); }
+.recherche-liste li > span:last-child { display: grid; min-width: 0; }
+.recherche-liste small { color: var(--texte-doux); font-size: 0.8125rem; line-height: 1.4; }
+/* La fenêtre vit dans le menu : elle garde son bouton de fermeture et ses couleurs */
+.menu-haut dialog .rond { display: grid; }
+.menu dialog { color: var(--texte); }
+@media (max-width: 80rem) {
+  .recherche-ouvrir { width: 2.5rem; height: 2.5rem; padding: 0; justify-content: center; border-radius: 50%; flex: none; }
+  .recherche-ouvrir span, .recherche-ouvrir kbd { display: none; }
+  dialog.fenetre-recherche { margin-top: 1rem; }
+}
 
 /* Exports Excel : une ligne par fichier */
 .exports-liste { list-style: none; margin: 0; padding: 0; display: grid; }

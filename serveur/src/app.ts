@@ -18,6 +18,7 @@ import { AppareilsController } from './appareils.js';
 import { ProfilController } from './profil.js';
 import { Limite } from './limite.js';
 import { Paiements, PaiementsController, SimulateurController } from './paiements.js';
+import { NavigationController } from './navigation.js';
 import { RelancesController } from './relances.js';
 import { ReversementsController } from './reversements.js';
 import { Sms } from './sms.js';
@@ -37,7 +38,7 @@ const EN_LIGNE = Boolean(process.env.VERCEL);
   ],
   controllers: [
     AuthController, InscriptionController, CandidatController, CandidaturesController,
-    AppareilsController, TachesController, ImportController, ExportsController, RelancesController, GestionController, ModeleContratController, ProfilController, PaiementsController, ReversementsController, VuesGestionnaireController,
+    AppareilsController, TachesController, ImportController, ExportsController, RelancesController, NavigationController, GestionController, ModeleContratController, ProfilController, PaiementsController, ReversementsController, VuesGestionnaireController,
     VuesEquipeController, VuesInvestisseurController, VuesConducteurController, NotificationsController,
     ...(config.AGREGATEUR === 'simule' ? [SimulateurController] : []),
   ],

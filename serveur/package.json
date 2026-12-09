@@ -9,7 +9,7 @@
   "scripts": {
     "build": "npm --prefix ../moteur run build && tsc",
     "start": "node --env-file=.env dist/src/main.js",
-    "dev": "npm run build && npm start",
+    "dev": "npm run build && node outils/dev.mjs",
     "migrer": "npm run build && node --env-file=.env --env-file=.env.admin dist/src/migrer.js",
     "creer-gestionnaire": "node --env-file=.env --env-file=.env.admin dist/src/creer-gestionnaire.js",
     "test": "npm run build && node --env-file=.env --env-file=.env.admin --test \"dist/test/*.test.js\"",

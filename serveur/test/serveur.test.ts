@@ -916,3 +916,19 @@ test('relance par SMS : le message donne la somme due, et un seul SMS par jour',
   const compte = (await ok('patron', 'GET', '/a-reverser')).find((i: { nom: string }) => i.nom === 'Afi Reprise');
   assert.ok(compte.detail.length > 0 && compte.detail.every((d: { conducteur: string }) => d.conducteur === 'Kodjo Reprise'));
 });
+
+test('recherche rapide et compteurs du menu', async () => {
+  const { rows: [m] } = await bd.query("SELECT id FROM moto WHERE plaque = 'TG-REP1'");
+  const chercher = (q: string) => ok('patron', 'GET', `/recherche?q=${encodeURIComponent(q)}`);
+  // Plaque sans tiret ni majuscules
+  assert.deepEqual((await chercher('tgrep1')).map((r: { titre: string; lien: string }) => [r.titre, r.lien]), [['TG-REP1', `/motos/${m.id}`]]);
+  // Nom sans accent, et le conducteur mène à sa moto
+  const kodjo = (await chercher('kodjo rep')).find((r: { type: string }) => r.type === 'conducteur');
+  assert.equal(kodjo.lien, `/motos/${m.id}`);
+  // Quelques chiffres du téléphone, avec un espace
+  assert.ok((await chercher('96 000 001')).some((r: { titre: string; type: string }) => r.titre === 'Afi Reprise' && r.type === 'investisseur'));
+  const r = await fetch(`${base}/recherche?q=a`, { headers: { authorization: `Bearer ${jetons.patron}` } });
+  assert.equal(r.status, 400, 'au moins 2 caractères');
+  const c = await ok('patron', 'GET', '/compteurs');
+  assert.ok(c.retards >= 1 && c.aReverser >= 1);
+});
