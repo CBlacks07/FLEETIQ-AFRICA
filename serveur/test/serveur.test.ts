@@ -892,3 +892,23 @@ test('exports Excel : chaque liste se télécharge, avec la période choisie', a
   const lignes = await ok('patron', 'GET', `/journal?moto=${moto.id}`);
   assert.ok(lignes.length > 0 && lignes.every((l: { plaque: string }) => l.plaque === 'TG-REP1'));
 });
+
+test('relance par SMS : le message donne la somme due, et un seul SMS par jour', async () => {
+  const { rows: [m] } = await bd.query("SELECT id FROM moto WHERE plaque = 'TG-REP1'");
+  const avant = (await ok('patron', 'GET', '/retards')).find((r: { plaque: string }) => r.plaque === 'TG-REP1');
+  assert.equal(avant.dernierSms, null);
+  assert.match(avant.messageRelance, /TG-REP1 est en retard\. Montant à régler : 75 000 F \(3 semaines impayées\)/);
+
+  const { message } = await ok('patron', 'POST', `/motos/${m.id}/relance-sms`);
+  assert.equal(message, avant.messageRelance);
+  const { rows: [n] } = await bd.query("SELECT sms, sms_envoye_le FROM notification WHERE cle LIKE 'relance:%'");
+  assert.equal(n.sms, true);
+  assert.ok(n.sms_envoye_le, 'le SMS part tout de suite');
+
+  // Deuxième clic le même jour : refusé
+  const r = await fetch(`${base}/motos/${m.id}/relance-sms`, { method: 'POST', headers: { authorization: `Bearer ${jetons.patron}` } });
+  assert.equal(r.status, 409);
+  const apres = (await ok('patron', 'GET', '/retards')).find((x: { plaque: string }) => x.plaque === 'TG-REP1');
+  assert.ok(apres.dernierSms && apres.derniereRelance);
+  assert.equal((await bd.query("SELECT count(*)::int n FROM journal WHERE action = 'relance_sms'")).rows[0].n, 1);
+});

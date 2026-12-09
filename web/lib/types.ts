@@ -284,6 +284,9 @@ export interface Retard {
   total: number;
   depuis: string | null;
   derniereRelance: string | null;
+  // Le dernier SMS de relance, et celui qui partirait maintenant
+  dernierSms: string | null;
+  messageRelance: string;
   moteurCoupe: boolean;
 }
 

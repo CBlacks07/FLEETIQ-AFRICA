@@ -871,6 +871,9 @@ section.conditions ul { font-size: 0.9375rem; }
 /* Import Excel : résultat de la vérification */
 .import-resultat { display: grid; gap: 0.875rem; }
 
+/* Le SMS tel qu'il sera reçu */
+.apercu-sms { margin: 0; padding: 0.875rem 1rem; background: var(--encre-pale); border-radius: 14px 14px 14px 4px; font-size: 0.9375rem; line-height: 1.5; color: var(--texte); max-width: 30rem; }
+
 /* Exports Excel : une ligne par fichier */
 .exports-liste { list-style: none; margin: 0; padding: 0; display: grid; }
 .exports-liste li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: 0.875rem 0; border-top: 1px solid var(--ligne); }

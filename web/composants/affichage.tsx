@@ -114,7 +114,7 @@ export const ACTIONS: Record<string, string> = {
   reversement_signale: 'Problème signalé', signalement_repondu: 'Réponse au signalement', reversement_annule: 'Reversement annulé',
   contrat_cree: 'Contrat créé', contrat_solde: 'Contrat soldé', contrat_rouvert: 'Contrat rouvert', contrat_resilie: 'Contrat résilié',
   conducteur_remplace: 'Conducteur remplacé', surplus_rendu: 'Surplus rendu', dette_abandonnee: 'Dette annulée',
-  coupure: 'Moteur coupé', remise_en_marche: 'Moteur remis en marche', incident: 'Incident', relance: 'Relance',
+  coupure: 'Moteur coupé', remise_en_marche: 'Moteur remis en marche', incident: 'Incident', relance: 'Relance', relance_sms: 'SMS de relance',
   import_excel: 'Import depuis Excel', paiement_reprise: 'Déjà payé avant l’application', reversement_reprise: 'Déjà reversé avant l’application',
   agent_cree: 'Agent ajouté', investisseur_cree: 'Investisseur ajouté', conducteur_cree: 'Conducteur ajouté',
   appareil_ajoute: 'Nouvel appareil', appareil_code_choisi: 'Code secret choisi', appareil_empreinte_choisie: 'Empreinte enregistrée',

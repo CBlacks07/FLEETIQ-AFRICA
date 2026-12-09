@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Action } from '@/composants/action';
 import { Chiffres, Entete, Plaque, Telephone, Vide } from '@/composants/affichage';
 import { Icone } from '@/composants/icone';
+import { RelanceSms, dernierSms } from '@/composants/relance-sms';
 import { Tableau } from '@/composants/tableau';
 import { api } from '@/lib/api';
 import { date, fcfa } from '@/lib/format';
@@ -12,6 +13,7 @@ export const metadata = { title: 'Retards' };
 function Actions({ r }: { r: Retard }) {
   return (
     <div className="actions">
+      <RelanceSms r={r} principal />
       <Action bouton="Relancé" titre={`Noter une relance de ${r.conducteur.nom}`} valider="Noter la relance" fait="Relance notée" style="leger" chemin={`motos/${r.moto}/evenements`} fixe={{ type: 'relance' }}
         champs={[{ nom: 'note', label: 'Ce que le conducteur a répondu', type: 'texte' }]} />
       {!r.moteurCoupe && <Action bouton="Moteur coupé" titre={`Noter une coupure, ${r.plaque}`} valider="Noter la coupure" fait="Coupure notée" style="danger" chemin={`motos/${r.moto}/evenements`} fixe={{ type: 'coupure' }}
@@ -45,7 +47,7 @@ export default async function Retards() {
           { titre: 'Conducteur', cellule: (r) => <span className="insecable">{r.conducteur.nom}<br /><Telephone numero={r.conducteur.telephone} /></span> },
           { titre: 'Moto', cellule: (r) => <span><Plaque id={r.moto} plaque={r.plaque} />{r.moteurCoupe && <><br /><span className="statut attention">Moteur coupé</span></>}</span> },
           { titre: 'Investisseur', cellule: (r) => <Link prefetch={false} href={`/investisseurs/${r.investisseur.id}`}>{r.investisseur.nom}</Link> },
-          { titre: 'En retard depuis', cellule: (r) => <span>{r.depuis ? date(r.depuis) : 'Pénalité seule'}<br /><span className="doux petit">{r.derniereRelance ? `Relancé le ${date(r.derniereRelance)}` : 'Jamais relancé'}</span></span> },
+          { titre: 'En retard depuis', cellule: (r) => <span>{r.depuis ? date(r.depuis) : 'Pénalité seule'}<br /><span className="doux petit">{r.derniereRelance ? `Relancé le ${date(r.derniereRelance)}` : 'Jamais relancé'}{dernierSms(r, date) && <><br />{dernierSms(r, date)}</>}</span></span> },
           { titre: 'Impayé', nombre: true, cellule: (r) => <span>{fcfa(r.retard)}{r.semainesEnRetard > 0 && <><br /><span className="petit doux">{r.semainesEnRetard} semaine{r.semainesEnRetard > 1 && 's'}</span></>}</span> },
           { titre: 'Pénalités', nombre: true, cellule: (r) => fcfa(r.penalites) },
           { titre: 'Total', nombre: true, cellule: (r) => <strong className="rouge">{fcfa(r.total)}</strong> },

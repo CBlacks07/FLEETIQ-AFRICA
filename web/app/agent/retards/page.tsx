@@ -3,6 +3,7 @@ import { Telephone, Vide } from '@/composants/affichage';
 import { Icone } from '@/composants/icone';
 import { api } from '@/lib/api';
 import { date, fcfa } from '@/lib/format';
+import { RelanceSms, dernierSms } from '@/composants/relance-sms';
 import type { Retard } from '@/lib/types';
 
 export const metadata = { title: 'Retards' };
@@ -22,9 +23,10 @@ export default async function Retards() {
           </p>
           <p className="doux">
             {r.depuis ? `En retard depuis le ${date(r.depuis)}.` : 'Il ne reste que des pénalités.'}{' '}
-            {r.derniereRelance ? `Dernière relance le ${date(r.derniereRelance)}.` : 'Jamais relancé.'}
+            {r.derniereRelance ? `Dernière relance le ${date(r.derniereRelance)}.` : 'Jamais relancé.'} {dernierSms(r, date)}
           </p>
           <div className="actions">
+            <RelanceSms r={r} />
             <a className="bouton principal" href={`tel:${r.conducteur.telephone}`}><Icone nom="appeler" />Appeler</a>
             <Action bouton="Noter une relance" valider="Noter la relance" fait="Relance notée" chemin={`motos/${r.moto}/evenements`} fixe={{ type: 'relance' }}
               champs={[{ nom: 'note', label: 'Ce que le conducteur a répondu', type: 'texte' }]} />
