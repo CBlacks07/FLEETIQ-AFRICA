@@ -28,7 +28,7 @@ export function EntreeConnexion({ inviter }: { inviter: ReactNode }) {
   if (connu === null) {
     return (
       <>
-        <div><h1>Connexion</h1><p>Utilisez le numéro donné au gestionnaire.</p></div>
+        <div><h1>Connexion</h1><p>Tapez votre numéro de téléphone.</p></div>
         {avertir && <p className="confiance attention"><Icone nom="cadenas" /><span>{avertir}</span></p>}
         <FormulaireConnexion />
         {inviter}

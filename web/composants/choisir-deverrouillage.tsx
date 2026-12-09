@@ -111,7 +111,7 @@ export function ChoisirDeverrouillage({ suite, gestionnaire }: { suite: string; 
       </form>
       {erreur && <p className="erreur" role="alert">{erreur}</p>}
       <p className="confiance"><Icone nom="cadenas" />
-        <span>Ne donnez votre code à personne, même pas au gestionnaire.{gestionnaire ? ' Votre mot de passe restera demandé à chaque ouverture.' : ''} Un code SMS sera redemandé après 60 jours sans venir ou 5 essais ratés.</span></p>
+        <span>{gestionnaire ? 'Ne donnez votre code à personne. Votre mot de passe restera demandé à chaque ouverture.' : 'Ne donnez votre code à personne, même pas au gestionnaire.'} Un code SMS sera redemandé après 60 jours sans venir ou 5 essais ratés.</span></p>
       <a className="lien" href={suite}>Plus tard (un code SMS sera demandé à la prochaine connexion)</a>
     </div>
   );

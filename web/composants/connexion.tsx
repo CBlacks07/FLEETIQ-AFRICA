@@ -88,7 +88,7 @@ export function FormulaireConnexion() {
           <small>
             {etape === 'code'
               ? `Le code est envoyé au ${lisible(telephone)}. Il est valable 10 minutes.`
-              : `Si le ${lisible(telephone)} se connecte par SMS, le code arrive. Le gestionnaire doit d’abord donner son mot de passe.`}
+              : `Si le ${lisible(telephone)} a un compte, le code arrive par SMS. Vous avez un mot de passe ? Choisissez « J’ai un mot de passe ».`}
           </small>
         </div>
       ) : (
