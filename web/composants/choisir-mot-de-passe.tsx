@@ -25,8 +25,8 @@ export function ChoisirMotDePasse() {
     <form className="formulaire" onSubmit={soumettre}>
       <div className="champ">
         <label htmlFor="motDePasse">Mot de passe</label>
-        <input id="motDePasse" name="motDePasse" type="password" minLength={12} autoComplete="new-password" required />
-        <small>12 caractères minimum. Une petite phrase est plus facile à retenir.</small>
+        <input id="motDePasse" name="motDePasse" type="password" minLength={8} autoComplete="new-password" required />
+        <small>8 caractères minimum. Une petite phrase est plus facile à retenir.</small>
       </div>
       <div className="champ">
         <label htmlFor="encore">Encore une fois</label>

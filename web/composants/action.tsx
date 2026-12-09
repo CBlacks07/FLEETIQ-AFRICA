@@ -87,7 +87,7 @@ function Saisie({ champ, id, choisir }: { champ: Champ; id: string; choisir: (f:
     case 'pourcent':
       return <input {...communs} inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" title="Un pourcentage, par exemple 10" />;
     case 'password':
-      return <input {...communs} type="password" minLength={12} autoComplete="new-password" />;
+      return <input {...communs} type="password" minLength={8} autoComplete="new-password" />;
     case 'ancien-password':
       return <input {...communs} type="password" autoComplete="current-password" />;
     default:

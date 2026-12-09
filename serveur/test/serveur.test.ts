@@ -108,7 +108,7 @@ before(async () => {
 
   await connecter('patron', '90000000');
   assert.equal((await appeler('patron', 'GET', '/tableau')).corps.motDePasseRequis, true);
-  assert.equal((await appeler('patron', 'POST', '/auth/mot-de-passe', { motDePasse: 'trop court' })).statut, 400);
+  assert.equal((await appeler('patron', 'POST', '/auth/mot-de-passe', { motDePasse: 'court' })).statut, 400);
   await ok('patron', 'POST', '/auth/mot-de-passe', { motDePasse: MOT_DE_PASSE });
   for (const [cle, tel] of [['inv1', '90000001'], ['inv2', '90000002']] as const) {
     ids[cle] = (await ok('patron', 'POST', '/investisseurs', investisseur({ nom: cle, telephone: tel, compteYas: tel }))).id;

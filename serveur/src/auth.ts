@@ -253,7 +253,6 @@ export class Auth {
   }
 
   async changerMotDePasse(s: Session, motDePasse: string, ancien: string | undefined) {
-    if (s.role === 'gestionnaire' && motDePasse.length < 12) throw new BadRequestException('12 caractères minimum pour le gestionnaire');
     const { rows: [u] } = await this.bd.pool.query('SELECT mot_de_passe FROM utilisateur WHERE id = $1', [s.id]);
     if (u.mot_de_passe !== null && !(await motDePasseValide(ancien ?? '', u.mot_de_passe))) {
       throw new BadRequestException('Mot de passe actuel incorrect');
