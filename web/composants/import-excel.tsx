@@ -70,7 +70,7 @@ export function ImportExcel() {
       <section className="bloc">
         <div className="bloc-titre">
           <h2>1. Le modèle Excel</h2>
-          <a className="bouton" href="/api/import/modele" download><Icone nom="fichier" />Télécharger le modèle</a>
+          <a className="bouton" href="/api/import/modele"><Icone nom="fichier" />Télécharger le modèle</a>
         </div>
         <p>Une feuille par sujet : investisseurs, motos, conducteurs, contrats en cours. La première feuille, « À lire », explique chaque colonne.</p>
         <p className="doux">Pour chaque contrat, indiquez ce que le conducteur a déjà payé. Pour chaque investisseur, ce qui lui a déjà été reversé. L’application en déduit les semaines payées, le retard et ce qui reste à reverser.</p>

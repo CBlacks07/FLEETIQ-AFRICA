@@ -30,7 +30,7 @@ export default async function Retards() {
   return (
     <>
       <Entete titre="Retards" texte="Les conducteurs qui doivent une semaine passée ou une pénalité.">
-        <a className="bouton" href="/api/exports/retards" download><Icone nom="fichier" />Exporter en Excel</a>
+        <a className="bouton" href="/api/exports/retards"><Icone nom="fichier" />Exporter en Excel</a>
       </Entete>
       <section className="semaine">
         <div><h2>Total à récupérer</h2><p className="du">{total((r) => r.total)}</p></div>

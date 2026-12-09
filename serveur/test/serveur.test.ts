@@ -884,4 +884,11 @@ test('exports Excel : chaque liste se télécharge, avec la période choisie', a
 
   assert.equal((await telecharger('/exports/inconnu')).r.status, 404);
   assert.equal((await telecharger('/exports/paiements?du=hier')).r.status, 400);
+
+  // Le journal se filtre par moto : les listes de choix la proposent
+  const choix = await ok('patron', 'GET', '/journal/choix');
+  const moto = choix.motos.find((m: { nom: string }) => m.nom === 'TG-REP1');
+  assert.ok(moto && choix.auteurs.length > 0);
+  const lignes = await ok('patron', 'GET', `/journal?moto=${moto.id}`);
+  assert.ok(lignes.length > 0 && lignes.every((l: { plaque: string }) => l.plaque === 'TG-REP1'));
 });

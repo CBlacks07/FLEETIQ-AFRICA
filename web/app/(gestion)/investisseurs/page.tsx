@@ -53,7 +53,7 @@ export default async function Investisseurs() {
         <Action bouton="Ajouter un investisseur" icone="ajouter" valider="Créer la fiche" fait="Investisseur ajouté. Il a reçu un SMS de bienvenue." style="principal" chemin="investisseurs"
           texte="Remplissez la fiche avec l’investisseur en face de vous, sa pièce d’identité originale en main."
           champs={CHAMPS_INVESTISSEUR} />
-        {liste.length > 0 && <a className="bouton" href="/api/exports/investisseurs" download><Icone nom="fichier" />Exporter en Excel</a>}
+        {liste.length > 0 && <a className="bouton" href="/api/exports/investisseurs"><Icone nom="fichier" />Exporter en Excel</a>}
       </Entete>
       <section className="bloc">
         {liste.length ? (

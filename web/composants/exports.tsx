@@ -34,7 +34,7 @@ function Ligne({ sujet, titre, texte, requete }: { sujet: string; titre: string;
     <li>
       <span className="export-icone" aria-hidden><Icone nom="fichier" /></span>
       <div><strong>{titre}</strong><p>{texte}</p></div>
-      <a className="bouton" href={`/api/exports/${sujet}${requete ? `?${requete}` : ''}`} download>Télécharger<span className="cache"> : {titre}</span></a>
+      <a className="bouton" href={`/api/exports/${sujet}${requete ? `?${requete}` : ''}`}>Télécharger<span className="cache"> : {titre}</span></a>
     </li>
   );
 }

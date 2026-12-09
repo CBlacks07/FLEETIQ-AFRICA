@@ -260,6 +260,20 @@ export class VuesGestionnaireController {
     });
   }
 
+  // Les listes pour filtrer le journal : qui a agi, et sur quoi
+  @Get('journal/choix')
+  journalChoix() {
+    return this.bd.lire(async (q) => {
+      const liste = async (sql: string) => (await q.query(sql)).rows;
+      return {
+        investisseurs: await liste('SELECT u.id, u.nom FROM investisseur i JOIN utilisateur u ON u.id = i.id ORDER BY u.nom'),
+        motos: await liste('SELECT id, plaque AS nom FROM moto ORDER BY plaque'),
+        conducteurs: await liste('SELECT u.id, u.nom FROM conducteur c JOIN utilisateur u ON u.id = c.id ORDER BY u.nom'),
+        auteurs: await liste('SELECT u.id, u.nom FROM utilisateur u WHERE EXISTS (SELECT 1 FROM journal j WHERE j.auteur = u.id) ORDER BY u.nom'),
+      };
+    });
+  }
+
   @Get('journal')
   journal(@Query(new Valider(filtreJournal)) f: z.infer<typeof filtreJournal>) {
     return lireJournal(this.bd.pool, f);

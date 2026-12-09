@@ -20,7 +20,7 @@ export default async function Motos({ searchParams }: { searchParams: Promise<{ 
         {investisseurs.length > 0 && (
           <AjouterMoto investisseurs={investisseurs} style="principal" />
         )}
-        {toutes.length > 0 && <a className="bouton" href="/api/exports/motos" download><Icone nom="fichier" />Exporter en Excel</a>}
+        {toutes.length > 0 && <a className="bouton" href="/api/exports/motos"><Icone nom="fichier" />Exporter en Excel</a>}
       </Entete>
       {!investisseurs.length && <p>Une moto appartient à un investisseur. <Link href="/investisseurs">Ajoutez d’abord un investisseur.</Link></p>}
       <form className="filtres">
