@@ -181,7 +181,7 @@ export interface LigneReversement {
   montant: number;
   mode: string;
   reference: string;
-  preuve: string;
+  preuve: string | null;
   statut: 'confirme' | 'recu' | 'signale' | 'annule';
   message: string | null;
   reponse: string | null;
@@ -198,7 +198,7 @@ export async function chargerReversements(q: Requeteur, investisseur?: string): 
 const pourMoteur = (motos: readonly MotoCalculee[], reversements: readonly LigneReversement[]) => [
   motos.map((m) => ({ id: m.id, prixAchat: m.prixAchat, contrats: m.contrats.map((c) => c.etat) })),
   reversements.map((r): Reversement => ({
-    id: r.id, date: r.date, montant: r.montant, reference: r.reference, preuve: r.preuve, annule: r.statut === 'annule',
+    id: r.id, date: r.date, montant: r.montant, reference: r.reference, preuve: r.preuve ?? '', annule: r.statut === 'annule',
   })),
 ] as const;
 

@@ -1,7 +1,8 @@
 // Ce que renvoie le serveur. Les dates arrivent en texte.
 
 export type StatutMoto = 'libre' | 'a_jour' | 'en_retard' | 'suspendue' | 'cedee';
-export type Mode = 'yas' | 'flooz' | 'especes' | 'banque';
+// reprise : payé ou reversé avant l'application, repris par l'import Excel
+export type Mode = 'yas' | 'flooz' | 'especes' | 'banque' | 'reprise';
 
 export interface Personne {
   id: string;
@@ -126,7 +127,8 @@ export interface Reversement {
   montant: number;
   mode: Mode;
   reference: string;
-  preuve: string;
+  // Pas de preuve pour ce qui a été reversé avant l'application
+  preuve: string | null;
   statut: 'confirme' | 'recu' | 'signale' | 'annule';
   message: string | null;
   reponse: string | null;

@@ -98,7 +98,7 @@ export default async function Accueil() {
               <div className="ligne-reversement">
                 <span className="pastille bon"><Icone nom="reverser" /></span>
                 <span><strong>{fcfa(dernier.montant)}</strong><span className="doux petit">{MODES[dernier.mode]}, le {date(dernier.date)}</span></span>
-                <a href={`/api/fichiers/${dernier.preuve}`} target="_blank" rel="noreferrer">Preuve</a>
+                {dernier.preuve && <a href={`/api/fichiers/${dernier.preuve}`} target="_blank" rel="noreferrer">Preuve</a>}
               </div>
               {dernier.statut === 'confirme' ? <Accuse r={dernier} /> : <Link href="/investisseur/reversements">Tous les reversements</Link>}
             </section>

@@ -867,3 +867,7 @@ section.conditions ul { font-size: 0.9375rem; }
 
 /* Bandeau du site d'essai en ligne */
 .bandeau-essai { margin: 0; padding: 0.4rem 1rem; background: var(--jaune-pale); color: var(--jaune-texte); border-bottom: 1px dashed var(--jaune); font-size: 0.8125rem; text-align: center; }
+
+/* Import Excel : résultat de la vérification */
+.import-resultat { display: grid; gap: 0.875rem; }
+.import-resultat h3 { margin: 0.5rem 0 0; font-size: 1rem; color: var(--nuit); }

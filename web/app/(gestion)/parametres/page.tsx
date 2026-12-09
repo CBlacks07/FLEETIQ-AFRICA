@@ -50,6 +50,14 @@ export default async function PageParametres() {
       </section>
       <section className="bloc">
         <div className="bloc-titre">
+          <h2>Reprise des données</h2>
+          <Link className="bouton" href="/parametres/import">Importer depuis Excel</Link>
+        </div>
+        <p>Pour entrer d’un coup les motos déjà en circulation : investisseurs, conducteurs, contrats en cours, et ce qui a déjà été payé et reversé.</p>
+        <p className="doux">Le fichier est vérifié et le résultat montré avant tout enregistrement.</p>
+      </section>
+      <section className="bloc">
+        <div className="bloc-titre">
           <h2>Collecte des espèces</h2>
           <Action bouton="Modifier" titre="Lieu et heure de collecte" valider="Enregistrer" fait="Collecte modifiée" methode="PUT" chemin="parametres/collecte"
             texte="Les conducteurs autorisés à payer en espèces verront ce texte."

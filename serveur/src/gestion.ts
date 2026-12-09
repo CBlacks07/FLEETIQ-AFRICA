@@ -35,7 +35,7 @@ function verifierComptes(b: Comptes, ctx: z.RefinementCtx) {
 }
 const aujourdhui = () => horloge.maintenant().toISOString().slice(0, 10);
 const typePiece = z.enum(['cni', 'passeport', 'electeur', 'sejour']);
-const nouvelInvestisseur = z.object({
+export const nouvelInvestisseur = z.object({
   ...personne,
   dateNaissance: jour,
   adresse: texte,
@@ -60,7 +60,7 @@ const changementComptes = z.object({ ...champsComptes, motif: texte }).superRefi
 const nouvellePiece = z.object({ pieceType: typePiece.optional(), pieceIdentite: texte.optional(), pieceExpire: jour.optional() });
 const proche = z.object({ procheNom: texte, procheTelephone: telephone, procheLien: texte });
 const PIECES_INVESTISSEUR = { limits: { fileSize: TAILLE_MAX, files: 2 } };
-const nouveauConducteur = z.object({
+export const nouveauConducteur = z.object({
   ...personne,
   adresse: texte.optional(),
   pieceIdentite: texte.optional(),
@@ -73,7 +73,7 @@ const nouveauConducteur = z.object({
 const especes = z
   .object({ autorisees: z.boolean(), motif: texte.optional() })
   .refine((v) => !v.autorisees || v.motif, 'Un motif est obligatoire pour autoriser les espèces');
-const nouvelleMoto = z.object({
+export const nouvelleMoto = z.object({
   plaque: texte.transform((v) => v.toUpperCase()),
   chassis: texte.transform((v) => v.toUpperCase()),
   marque: texte,
@@ -113,23 +113,53 @@ const parametres = z.object({
 const collecte = z.object({ collecte: z.string().trim().max(300).default('') });
 const activation = z.object({ actif: z.boolean() });
 
+export async function creerCompte(q: Requeteur, role: Role, p: { nom: string; telephone: string; email?: string | undefined }) {
+  const { rows: [u] } = await q.query(
+    'INSERT INTO utilisateur (nom, telephone, email, role) VALUES ($1, $2, $3, $4) RETURNING id',
+    [p.nom, p.telephone, p.email ?? null, role]);
+  await notifier(q, u.id, 'Bienvenue', 'Votre compte est créé. Connectez-vous avec votre numéro de téléphone et un code SMS.', { sms: true });
+  return u.id as string;
+}
+
+// Utilisé par le formulaire et par l'import Excel
+export async function insererInvestisseur(q: Requeteur, b: z.infer<typeof nouvelInvestisseur>): Promise<string> {
+  const id = await creerCompte(q, 'investisseur', b);
+  await q.query(
+    `INSERT INTO investisseur (id, mode_reversement, compte_yas, compte_flooz, banque, compte_banque, titulaire, frequence,
+       date_naissance, adresse, piece_type, piece_identite, piece_expire, proche_nom, proche_telephone, proche_lien)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+    [id, b.modeReversement, b.compteYas ?? null, b.compteFlooz ?? null, b.banque ?? null, b.compteBanque ?? null, b.titulaire ?? null,
+      b.frequence, b.dateNaissance, b.adresse, b.pieceType, b.pieceIdentite, b.pieceExpire,
+      b.procheNom ?? null, b.procheTelephone ?? null, b.procheLien ?? null]);
+  return id;
+}
+
+export async function insererConducteur(q: Requeteur, b: z.infer<typeof nouveauConducteur>): Promise<string> {
+  const id = await creerCompte(q, 'conducteur', b);
+  await q.query(
+    `INSERT INTO conducteur (id, adresse, piece_identite, permis, yas, flooz, garant_nom, garant_telephone)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [id, b.adresse, b.pieceIdentite, b.permis, b.yas, b.flooz, b.garantNom, b.garantTelephone].map((v) => v ?? null));
+  return id;
+}
+
+export async function insererMoto(q: Requeteur, b: z.infer<typeof nouvelleMoto>): Promise<string> {
+  const { rows: [m] } = await q.query(
+    `INSERT INTO moto (plaque, chassis, marque, modele, date_achat, prix_achat, investisseur, gps_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+    [b.plaque, b.chassis, b.marque, b.modele, b.dateAchat, b.prixAchat, b.investisseur, b.gpsId ?? null]);
+  return m.id;
+}
+
 @Controller()
 @Roles('gestionnaire')
 export class GestionController {
   constructor(private readonly bd: Bd) {}
 
-  private async creerCompte(q: Requeteur, role: Role, p: { nom: string; telephone: string; email?: string | undefined }) {
-    const { rows: [u] } = await q.query(
-      'INSERT INTO utilisateur (nom, telephone, email, role) VALUES ($1, $2, $3, $4) RETURNING id',
-      [p.nom, p.telephone, p.email ?? null, role]);
-    await notifier(q, u.id, 'Bienvenue', 'Votre compte est créé. Connectez-vous avec votre numéro de téléphone et un code SMS.', { sms: true });
-    return u.id as string;
-  }
-
   @Post('agents')
   creerAgent(@Moi() s: Session, @Body(new Valider(nouvelAgent)) b: z.infer<typeof nouvelAgent>) {
     return this.bd.tx(async (q) => {
-      const id = await this.creerCompte(q, 'agent', b);
+      const id = await creerCompte(q, 'agent', b);
       await journaliser(q, s.id, 'agent_cree', { details: { agent: id, nom: b.nom } });
       return { id };
     });
@@ -151,14 +181,7 @@ export class GestionController {
     if (!identite) throw new BadRequestException('Joignez la photo de la pièce d’identité');
     const convention = fichiers.convention?.[0];
     return avecFichiers(convention ? [identite, convention] : [identite], (enregistrer) => this.bd.tx(async (q) => {
-      const id = await this.creerCompte(q, 'investisseur', b);
-      await q.query(
-        `INSERT INTO investisseur (id, mode_reversement, compte_yas, compte_flooz, banque, compte_banque, titulaire, frequence,
-           date_naissance, adresse, piece_type, piece_identite, piece_expire, proche_nom, proche_telephone, proche_lien)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
-        [id, b.modeReversement, b.compteYas ?? null, b.compteFlooz ?? null, b.banque ?? null, b.compteBanque ?? null, b.titulaire ?? null,
-          b.frequence, b.dateNaissance, b.adresse, b.pieceType, b.pieceIdentite, b.pieceExpire,
-          b.procheNom ?? null, b.procheTelephone ?? null, b.procheLien ?? null]);
+      const id = await insererInvestisseur(q, b);
       const [idIdentite, idConvention] = await enregistrer(q);
       await q.query("INSERT INTO investisseur_piece (fichier, investisseur, type) VALUES ($1, $2, 'identite')", [idIdentite, id]);
       if (idConvention) await q.query("INSERT INTO investisseur_piece (fichier, investisseur, type) VALUES ($1, $2, 'convention')", [idConvention, id]);
@@ -226,11 +249,7 @@ export class GestionController {
   @Post('conducteurs')
   creerConducteur(@Moi() s: Session, @Body(new Valider(nouveauConducteur)) b: z.infer<typeof nouveauConducteur>) {
     return this.bd.tx(async (q) => {
-      const id = await this.creerCompte(q, 'conducteur', b);
-      await q.query(
-        `INSERT INTO conducteur (id, adresse, piece_identite, permis, yas, flooz, garant_nom, garant_telephone)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [id, b.adresse, b.pieceIdentite, b.permis, b.yas, b.flooz, b.garantNom, b.garantTelephone].map((v) => v ?? null));
+      const id = await insererConducteur(q, b);
       await journaliser(q, s.id, 'conducteur_cree', { conducteur: id, details: { nom: b.nom } });
       return { id };
     });
@@ -302,13 +321,10 @@ export class GestionController {
     @Moi() s: Session, @Body(new Valider(nouvelleMoto)) b: z.infer<typeof nouvelleMoto>, @UploadedFiles() photos: Express.Multer.File[] = [],
   ) {
     return avecFichiers(photos, (enregistrer) => this.bd.tx(async (q) => {
-      const { rows: [m] } = await q.query(
-        `INSERT INTO moto (plaque, chassis, marque, modele, date_achat, prix_achat, investisseur, gps_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-        [b.plaque, b.chassis, b.marque, b.modele, b.dateAchat, b.prixAchat, b.investisseur, b.gpsId ?? null]);
-      await this.ajouterPhotos(q, m.id, await enregistrer(q));
-      await journaliser(q, s.id, 'moto_creee', { moto: m.id, investisseur: b.investisseur, details: { plaque: b.plaque, prix: b.prixAchat } });
-      return { id: m.id as string };
+      const id = await insererMoto(q, b);
+      await this.ajouterPhotos(q, id, await enregistrer(q));
+      await journaliser(q, s.id, 'moto_creee', { moto: id, investisseur: b.investisseur, details: { plaque: b.plaque, prix: b.prixAchat } });
+      return { id };
     }), true);
   }
 

@@ -785,3 +785,73 @@ test('appareil de confiance : code ou empreinte sans SMS, puis SMS après 60 jou
   assert.equal((await infos(t.appareil)).statut, 404);
   assert.equal((await appeler('tel4', 'GET', '/auth/moi')).statut, 401, 'ses sessions sont fermées');
 });
+
+test('import Excel : on vérifie sans rien garder, puis tout passe d’un coup, sans pénalité sur le passé', async () => {
+  const { default: ecrire } = await import('write-excel-file/node');
+  const { default: lire } = await import('read-excel-file/node');
+  aller('2028-03-04T10:00');
+
+  // Le modèle se télécharge et contient ses feuilles
+  const r = await fetch(`${base}/import/modele`, { headers: { authorization: `Bearer ${jetons.patron}` } });
+  assert.equal(r.status, 200);
+  const feuilles = (await lire(Buffer.from(await r.arrayBuffer()))).map((f) => f.sheet);
+  assert.deepEqual(feuilles, ['À lire', 'Investisseurs', 'Motos', 'Conducteurs', 'Contrats']);
+
+  const classeur = (contratsPlaque: string, mode = 'YAS', paye: number | string = 250_000) => ecrire([
+    { sheet: 'Investisseurs', data: [
+      ['Nom et prénoms', 'Téléphone', 'Date de naissance', 'Adresse', 'Type de pièce', 'Numéro de pièce', 'Pièce valable jusqu’au', 'Reçoit son argent par', 'Numéro YAS', 'Déjà reversé (FCFA)'],
+      ['Afi Reprise', 96000001, { value: new Date(Date.UTC(1975, 5, 1)), type: Date, format: 'dd/mm/yyyy' }, 'Tokoin, Lomé', 'CNI', 'CNI-REP', '31/12/2035', mode, '96 00 00 01', 200_000],
+    ] },
+    { sheet: 'Motos', data: [
+      ['Plaque', 'Numéro de châssis', 'Marque', 'Modèle', 'Date d’achat', 'Téléphone de l’investisseur'],
+      ['tg-rep1', 'CH-REP1', 'Haojue', 'Cargo', '20/11/2027', 96000001],
+    ] },
+    { sheet: 'Conducteurs', data: [
+      ['Nom et prénoms', 'Téléphone'],
+      ['Kodjo Reprise', 96000002],
+    ] },
+    { sheet: 'Contrats', data: [
+      ['Plaque', 'Téléphone du conducteur', 'Début du contrat', 'Première échéance', 'Déjà payé par le conducteur (FCFA)'],
+      [contratsPlaque, 96000002, '01/12/2027', '04/12/2027', paye],
+    ] },
+  ] as never, { dateFormat: 'dd/mm/yyyy' } as never).toBuffer();
+  const envoi = async (chemin: string, contenu: Buffer) => {
+    const f = new FormData();
+    f.set('fichier', new Blob([new Uint8Array(contenu)]), 'reprise.xlsx');
+    return ok('patron', 'POST', chemin, f);
+  };
+  const compter = async () => (await bd.query("SELECT count(*)::int n FROM utilisateur WHERE telephone IN ('+22896000001', '+22896000002')")).rows[0].n;
+
+  // Des erreurs : chaque ligne fautive est nommée, rien n'est enregistré
+  const mauvais = await envoi('/import/verifier', await classeur('TG-INCONNUE', 'Western', 'beaucoup'));
+  assert.equal(mauvais.resume, null);
+  assert.deepEqual(mauvais.erreurs.map((e: { feuille: string; ligne: number; colonne: string }) => [e.feuille, e.ligne, e.colonne]),
+    [['Investisseurs', 2, 'Reçoit son argent par'], ['Contrats', 2, 'Déjà payé par le conducteur (FCFA)']]);
+  assert.match(mauvais.erreurs[1].message, /^Tapez un montant en chiffres/);
+  assert.equal(await compter(), 0);
+
+  // Vérification : le résultat est calculé, puis tout est annulé
+  const essai = await envoi('/import/verifier', await classeur('TG-REP1'));
+  assert.deepEqual(essai.erreurs, []);
+  const [c] = essai.resume.contrats;
+  // 13 semaines closes, 10 payées : 3 en retard, aucune pénalité sur le passé
+  assert.deepEqual([c.plaque, c.semainesPayees, c.retard, c.resteAPayer], ['TG-REP1', 10, 75_000, 2_250_000]);
+  assert.deepEqual(essai.resume.comptes, [{ nom: 'Afi Reprise', motos: 1, acquis: 225_000, reverse: 200_000, aReverser: 25_000 }]);
+  assert.equal(await compter(), 0, 'la vérification ne garde rien');
+
+  // Import réel
+  const fait = await envoi('/import/confirmer', await classeur('TG-REP1'));
+  assert.equal(fait.fait, true);
+  assert.equal(await compter(), 2);
+  const { rows: [m] } = await bd.query("SELECT id FROM moto WHERE plaque = 'TG-REP1'");
+  const fiche = await ok('patron', 'GET', `/motos/${m.id}`);
+  assert.equal(fiche.contrats[0].penalitesDues, 0);
+  assert.equal(fiche.contrats[0].paiements[0].mode, 'reprise');
+  const { rows: [rev] } = await bd.query("SELECT mode, preuve, statut FROM reversement WHERE mode = 'reprise'");
+  assert.deepEqual(rev, { mode: 'reprise', preuve: null, statut: 'recu' });
+  assert.equal((await bd.query("SELECT count(*)::int n FROM journal WHERE action = 'import_excel'")).rows[0].n, 1);
+
+  // Le même fichier une deuxième fois : refusé, les numéros existent déjà
+  const deux = await envoi('/import/verifier', await classeur('TG-REP1'));
+  assert.ok(deux.erreurs.some((e: { message: string }) => e.message.includes('déjà un compte')));
+});

@@ -38,7 +38,7 @@ function UnReversement({ r }: { r: ReversementRecu }) {
       <p>
         {MODES[r.mode]}, le {date(r.date)}<br />
         <span className="doux reference">Référence {r.reference}</span><br />
-        <a href={`/api/fichiers/${r.preuve}`} target="_blank" rel="noreferrer">Voir la preuve</a>
+        {r.preuve ? <a href={`/api/fichiers/${r.preuve}`} target="_blank" rel="noreferrer">Voir la preuve</a> : <span className="doux petit">Versé avant l’application, sans preuve enregistrée</span>}
       </p>
       {r.motif_annulation && <p className="erreur">Annulé par le gestionnaire : {r.motif_annulation}</p>}
       {r.message && <p>Votre message : « {r.message} »</p>}

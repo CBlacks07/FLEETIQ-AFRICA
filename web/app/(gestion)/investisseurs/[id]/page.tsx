@@ -61,7 +61,7 @@ export default async function PageInvestisseur({ params }: { params: Promise<{ i
             { titre: 'Montant', nombre: true, cellule: (r) => <strong>{fcfa(r.montant)}</strong> },
             { titre: 'Mode', cellule: (r) => MODES[r.mode] },
             { titre: 'Référence', cellule: (r) => <span className="reference">{r.reference}</span> },
-            { titre: 'Preuve', cellule: (r) => <a href={`/api/fichiers/${r.preuve}`} target="_blank" rel="noreferrer">Ouvrir</a> },
+            { titre: 'Preuve', cellule: (r) => r.preuve ? <a href={`/api/fichiers/${r.preuve}`} target="_blank" rel="noreferrer">Ouvrir</a> : <span className="doux">Historique</span> },
             { titre: 'État', cellule: (r) => (
               <div>
                 <span className={`statut ${STATUTS[r.statut][1]}`}>{STATUTS[r.statut][0]}</span>

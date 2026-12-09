@@ -1,6 +1,6 @@
 import type { Frequence, Mode } from './types';
 
-export const MODES: Record<Mode, string> = { yas: 'YAS', flooz: 'Flooz', especes: 'Espèces', banque: 'Banque' };
+export const MODES: Record<Mode, string> = { yas: 'YAS', flooz: 'Flooz', especes: 'Espèces', banque: 'Banque', reprise: 'Avant l’application' };
 export const FREQUENCES: Record<Frequence, string> = { semaine: 'Chaque semaine', mois: 'Chaque mois', demande: 'À la demande' };
 
 const nombre = new Intl.NumberFormat('fr-FR');
