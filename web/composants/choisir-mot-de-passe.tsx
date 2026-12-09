@@ -27,7 +27,7 @@ export function ChoisirMotDePasse() {
       <div className="champ">
         <label htmlFor="motDePasse">Mot de passe</label>
         <ChampSecret id="motDePasse" name="motDePasse" minLength={8} autoComplete="new-password" required />
-        <small>8 caractères minimum. Une petite phrase est plus facile à retenir.</small>
+        <small>8 caractères minimum, sans votre nom, votre numéro ni le nom du site. Une petite phrase est plus facile à retenir.</small>
       </div>
       <div className="champ">
         <label htmlFor="encore">Encore une fois</label>

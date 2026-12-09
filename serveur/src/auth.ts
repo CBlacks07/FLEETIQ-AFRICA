@@ -39,6 +39,30 @@ export const Moi = createParamDecorator(
 const deriver = promisify(scrypt) as (m: string, sel: Buffer, taille: number) => Promise<Buffer>;
 export const hacher = (v: string) => createHash('sha256').update(v).digest('hex');
 const ESSAIS_MAX = 5;
+// L'heure comme au Togo (UTC), par exemple 22h26
+const heure = (d: Date) => d.toISOString().slice(11, 16).replace(':', 'h');
+
+// Les mots de passe que tout le monde essaie en premier
+const COURANTS = new Set([
+  'password', 'password1', 'motdepasse', 'motdepasse1', 'azertyui', 'azertyuiop', 'azerty123', 'qwertyui', 'qwertyuiop', 'qwerty123',
+  'abcdefgh', 'abcd1234', 'abc12345', 'admin123', 'iloveyou', 'jetaime1', 'bonjour1', 'bienvenue', 'soleil123', 'togo2026', 'lome2026', 'motomoto',
+]);
+const sansAccents = (v: string) => v.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+// Renvoie la raison du refus, ou null si le mot de passe convient
+export function motDePasseFaible(motDePasse: string, qui: { nom: string; telephone: string }): string | null {
+  const simple = sansAccents(motDePasse);
+  const lettres = simple.replace(/[^a-z0-9]/g, '');
+  if (lettres.includes('fleetiq')) return 'Évitez le nom du site dans le mot de passe.';
+  if (lettres.includes(qui.telephone.replace(/\D/g, '').slice(-8))) return 'Évitez votre numéro de téléphone dans le mot de passe.';
+  // Les noms trop courts (Afi, Yao…) se retrouvent dans trop de mots ordinaires
+  if (sansAccents(qui.nom).split(/[^a-z]+/).some((m) => m.length >= 4 && lettres.includes(m))) return 'Évitez votre nom dans le mot de passe.';
+  const suite = /^\d+$/.test(lettres) && ('01234567890123456789'.includes(lettres) || '98765432109876543210'.includes(lettres));
+  if (COURANTS.has(lettres) || suite || new Set(simple).size < 4) {
+    return 'Mot de passe trop facile à deviner. Une petite phrase à vous est plus sûre.';
+  }
+  return null;
+}
 
 export async function chiffrerMotDePasse(motDePasse: string): Promise<string> {
   const sel = randomBytes(16);
@@ -91,7 +115,12 @@ export class Auth {
     let ok = false;
     if (secret.motDePasse !== undefined) ok = await motDePasseValide(secret.motDePasse, u?.mot_de_passe ?? null);
     // Même message dans tous les cas, pour ne pas dire quels numéros existent
-    if (!u || !u.actif || u.verrouille) throw refus();
+    if (!u || !u.actif) throw refus();
+    if (u.verrouille) {
+      // Le bon mot de passe prouve que c'est bien lui : on peut lui dire jusqu'à quand attendre
+      if (ok) throw new HttpException({ statusCode: 423, message: `Compte bloqué après ${ESSAIS_MAX} essais ratés. Réessayez après ${heure(u.verrouille_jusqu)}.` }, 423);
+      throw refus();
+    }
 
     // Le gestionnaire peut tout faire : il lui faut le mot de passe et le code
     if (u.role === 'gestionnaire' && u.mot_de_passe !== null) {
@@ -99,8 +128,7 @@ export class Auth {
         // Il a donné le bon mot de passe : on peut lui dire que la limite est atteinte
         const prochain = await this.creerCode(u.id, tel);
         if (prochain) {
-          const heure = prochain.toISOString().slice(11, 16).replace(':', 'h');
-          throw new HttpException({ statusCode: 429, message: `Trop de codes demandés depuis hier. Réessayez après ${heure}.` }, 429);
+          throw new HttpException({ statusCode: 429, message: `Trop de codes demandés depuis hier. Réessayez après ${heure(prochain)}.` }, 429);
         }
         return { codeEnvoye: true as const };
       }
@@ -163,7 +191,7 @@ export class Auth {
   async deverrouiller(b: { appareil: string; code?: string | undefined; empreinte?: PreuveEmpreinte | undefined; motDePasse?: string | undefined }) {
     const smsRequis = (message: string) => new UnauthorizedException({ message, smsRequis: true });
     const { rows: [a] } = await this.bd.pool.query(
-      `SELECT a.*, a.utilise_le < now() - make_interval(days => $2) AS trop_vieux, u.nom, u.role, u.mot_de_passe, u.actif,
+      `SELECT a.*, a.utilise_le < now() - make_interval(days => $2) AS trop_vieux, u.nom, u.role, u.mot_de_passe, u.actif, u.verrouille_jusqu,
               coalesce(u.verrouille_jusqu > now(), false) AS verrouille
        FROM appareil a JOIN utilisateur u ON u.id = a.utilisateur WHERE a.cle_hash = $1 AND a.retire_le IS NULL`,
       [hacherCle(b.appareil), ABSENCE_MAX_JOURS]);
@@ -173,10 +201,13 @@ export class Auth {
       await retirer();
       throw smsRequis(`Vous n’êtes pas venu depuis plus de ${ABSENCE_MAX_JOURS} jours. Pour votre sécurité, reconnectez-vous avec un code SMS.`);
     }
-    if (a.verrouille) throw new UnauthorizedException('Compte bloqué quelques minutes après trop d’essais. Réessayez plus tard.');
+    if (a.verrouille) throw new UnauthorizedException(`Compte bloqué après ${ESSAIS_MAX} essais ratés. Réessayez après ${heure(a.verrouille_jusqu)}.`);
     if (a.role === 'gestionnaire' && a.mot_de_passe !== null && !(await motDePasseValide(b.motDePasse ?? '', a.mot_de_passe))) {
-      await this.compterEchec(a.utilisateur, a.nom);
-      throw new UnauthorizedException('Mot de passe incorrect');
+      // Le téléphone est déjà reconnu : on peut dire combien d'essais il reste
+      const reste = await this.compterEchec(a.utilisateur, a.nom);
+      throw new UnauthorizedException(reste > 0
+        ? `Mot de passe incorrect. Encore ${reste} essai${reste > 1 ? 's' : ''} avant le blocage.`
+        : `Mot de passe incorrect. Compte bloqué 15 minutes après ${ESSAIS_MAX} essais ratés.`);
     }
 
     let compteur: number | null = null;
@@ -219,16 +250,18 @@ export class Auth {
     };
   }
 
-  async compterEchec(id: string, nom: string) {
-    await this.bd.tx(async (q) => {
+  // Renvoie le nombre d'essais qui restent, 0 quand le compte vient d'être bloqué
+  async compterEchec(id: string, nom: string): Promise<number> {
+    return this.bd.tx(async (q) => {
       const { rows: [u] } = await q.query(
         `UPDATE utilisateur SET
            verrouille_jusqu = CASE WHEN essais_rates + 1 >= $2 THEN now() + interval '15 minutes' ELSE verrouille_jusqu END,
            essais_rates = CASE WHEN essais_rates + 1 >= $2 THEN 0 ELSE essais_rates + 1 END
          WHERE id = $1 RETURNING essais_rates`, [id, ESSAIS_MAX]);
-      if (u.essais_rates > 0) return;
+      if (u.essais_rates > 0) return ESSAIS_MAX - u.essais_rates;
       await journaliser(q, null, 'compte_bloque', { details: { utilisateur: id, nom } });
       await notifierGestionnaire(q, 'Compte bloqué', `Le compte de ${nom} est bloqué 15 minutes après ${ESSAIS_MAX} essais ratés.`);
+      return 0;
     });
   }
 
@@ -257,6 +290,8 @@ export class Auth {
     if (u.mot_de_passe !== null && !(await motDePasseValide(ancien ?? '', u.mot_de_passe))) {
       throw new BadRequestException('Mot de passe actuel incorrect');
     }
+    const faible = motDePasseFaible(motDePasse, s);
+    if (faible) throw new BadRequestException(faible);
     const chiffre = await chiffrerMotDePasse(motDePasse);
     await this.bd.tx(async (q) => {
       await q.query('UPDATE utilisateur SET mot_de_passe = $2 WHERE id = $1', [s.id, chiffre]);

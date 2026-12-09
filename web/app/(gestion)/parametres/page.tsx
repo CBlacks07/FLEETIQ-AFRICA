@@ -100,7 +100,7 @@ export default async function PageParametres() {
           <Action bouton="Changer" titre="Choisir un mot de passe" valider="Enregistrer" fait="Mot de passe changé" chemin="auth/mot-de-passe" texte="Vos autres appareils seront déconnectés."
             champs={[
               { nom: 'ancien', label: 'Mot de passe actuel', type: 'ancien-password' },
-              { nom: 'motDePasse', label: 'Nouveau mot de passe', type: 'password', aide: '8 caractères minimum.' },
+              { nom: 'motDePasse', label: 'Nouveau mot de passe', type: 'password', aide: '8 caractères minimum, sans votre nom, votre numéro ni le nom du site.' },
             ]} />
         </div>
         <p className="doux">Il est demandé à chaque connexion, avec un code envoyé par SMS.</p>

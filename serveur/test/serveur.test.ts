@@ -567,7 +567,20 @@ test('mot de passe : verrouillage après 5 essais ratés', async () => {
   const essayer = async (motDePasse: string) => (await appeler(null, 'POST', '/auth/connexion', { telephone: '90000002', motDePasse })).statut;
   assert.equal(await essayer('bon mot de passe'), 200);
   for (let i = 0; i < 5; i++) assert.equal(await essayer('mauvais'), 401);
-  assert.equal(await essayer('bon mot de passe'), 401);
+  assert.equal(await essayer('mauvais'), 401, 'bloqué, sans le dire à qui ne connaît pas le mot de passe');
+  // Le bon mot de passe prouve qui il est : on lui dit jusqu'à quand attendre
+  const r = await appeler(null, 'POST', '/auth/connexion', { telephone: '90000002', motDePasse: 'bon mot de passe' });
+  assert.equal(r.statut, 423);
+  assert.match(r.corps.message, /^Compte bloqué après 5 essais ratés\. Réessayez après \d\dh\d\d\.$/);
+});
+
+test('mot de passe trop facile refusé', async () => {
+  const refus = async (motDePasse: string) => (await appeler('patron', 'POST', '/auth/mot-de-passe', { motDePasse, ancien: MOT_DE_PASSE })).corps.message;
+  assert.match(await refus('fleetiq-2026'), /nom du site/);
+  assert.match(await refus('moto90000000'), /numéro/);
+  assert.match(await refus('Patron2026!'), /votre nom/);
+  assert.match(await refus('azertyuiop'), /trop facile/);
+  assert.match(await refus('12345678'), /trop facile/);
 });
 
 test('gestionnaire : il faut le mot de passe et le code', async () => {
@@ -771,7 +784,9 @@ test('appareil de confiance : code ou empreinte sans SMS, puis SMS après 60 jou
   jetons.g2 = g.jeton;
   await ok('g2', 'POST', '/auth/appareil/code', { code: '470915' });
   assert.equal((await infos(g.appareil)).corps.motDePasse, true);
-  assert.equal((await ouvrir({ appareil: g.appareil, code: '470915' })).statut, 401, 'il manque le mot de passe');
+  const sansMdp = await ouvrir({ appareil: g.appareil, code: '470915' });
+  assert.equal(sansMdp.statut, 401, 'il manque le mot de passe');
+  assert.equal(sansMdp.corps.message, 'Mot de passe incorrect. Encore 4 essais avant le blocage.');
   assert.ok((await ok(null, 'POST', '/auth/deverrouiller', { appareil: g.appareil, code: '470915', motDePasse: MDP })).jeton);
 
   // Se déconnecter oublie le téléphone

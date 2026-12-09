@@ -63,7 +63,11 @@ export function FormulaireConnexion() {
       : await envoyer('connexion', 'POST', { telephone, ...(etape !== 'codeSeul' && { motDePasse }), ...(attendCode && { code }) });
     setEnvoi(false);
     if (r.erreur) {
-      setErreur(attendCode && r.erreur.endsWith('incorrect') ? `${r.erreur}. Vérifiez le dernier SMS reçu, ou demandez un nouveau code.` : r.erreur);
+      // Rappel du blocage : sans dire si le numéro existe, on prévient avant le 5e essai
+      const rappel = ' Après 5 essais ratés, le compte est bloqué 15 minutes.';
+      setErreur(!r.erreur.endsWith('incorrect') ? r.erreur
+        : attendCode ? `${r.erreur}. Vérifiez le dernier SMS reçu, ou demandez un nouveau code.${rappel}`
+        : `${r.erreur}.${rappel}`);
       // Le mauvais code est effacé, prêt pour un nouvel essai
       if (attendCode) {
         setCode('');
