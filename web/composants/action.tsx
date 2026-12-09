@@ -9,6 +9,7 @@ import { alleger } from '@/lib/photo';
 import { ChoisirPhotos } from './choisir-photos';
 import { Fenetre, Recap, type Ligne } from './fenetre';
 import { Icone, type NomIcone } from './icone';
+import { ChampSecret } from './champ-secret';
 
 export interface Champ {
   nom: string;
@@ -87,9 +88,9 @@ function Saisie({ champ, id, choisir }: { champ: Champ; id: string; choisir: (f:
     case 'pourcent':
       return <input {...communs} inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" title="Un pourcentage, par exemple 10" />;
     case 'password':
-      return <input {...communs} type="password" minLength={8} autoComplete="new-password" />;
+      return <ChampSecret {...communs} minLength={8} autoComplete="new-password" />;
     case 'ancien-password':
-      return <input {...communs} type="password" autoComplete="current-password" />;
+      return <ChampSecret {...communs} autoComplete="current-password" />;
     default:
       return <input {...communs} type={champ.type === 'instant' ? 'datetime-local' : champ.type ?? 'text'} />;
   }

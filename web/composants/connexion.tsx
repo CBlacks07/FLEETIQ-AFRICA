@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { envoyer } from '@/lib/envoyer';
 import { telephone as lisible } from '@/lib/format';
 import { SmsTest } from './sms-test';
+import { ChampSecret } from './champ-secret';
 
 // telephone puis codeSeul : les conducteurs, et le gestionnaire la première fois
 // motDePasse puis code : le gestionnaire ensuite
@@ -95,7 +96,7 @@ export function FormulaireConnexion() {
       {etape === 'motDePasse' && (
         <div className="champ">
           <label htmlFor="mdp">Mot de passe</label>
-          <input id="mdp" type="password" autoComplete="current-password" required value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
+          <ChampSecret id="mdp" autoComplete="current-password" required value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
         </div>
       )}
       {attendCode && <SmsTest telephone={telephone} />}

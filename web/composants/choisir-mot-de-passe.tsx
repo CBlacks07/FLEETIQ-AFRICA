@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { envoyer } from '@/lib/envoyer';
+import { ChampSecret } from './champ-secret';
 
 export function ChoisirMotDePasse() {
   const [erreur, setErreur] = useState('');
@@ -25,12 +26,12 @@ export function ChoisirMotDePasse() {
     <form className="formulaire" onSubmit={soumettre}>
       <div className="champ">
         <label htmlFor="motDePasse">Mot de passe</label>
-        <input id="motDePasse" name="motDePasse" type="password" minLength={8} autoComplete="new-password" required />
+        <ChampSecret id="motDePasse" name="motDePasse" minLength={8} autoComplete="new-password" required />
         <small>8 caractères minimum. Une petite phrase est plus facile à retenir.</small>
       </div>
       <div className="champ">
         <label htmlFor="encore">Encore une fois</label>
-        <input id="encore" name="encore" type="password" autoComplete="new-password" required />
+        <ChampSecret id="encore" name="encore" autoComplete="new-password" required />
       </div>
       {erreur && <p className="erreur" role="alert">{erreur}</p>}
       <button className="bouton principal" disabled={envoi}>Enregistrer</button>

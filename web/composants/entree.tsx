@@ -6,6 +6,7 @@ import { envoyer } from '@/lib/envoyer';
 import { erreurEmpreinte, prouverEmpreinte } from '@/lib/empreinte';
 import { FormulaireConnexion } from './connexion';
 import { Icone } from './icone';
+import { ChampSecret } from './champ-secret';
 
 interface Connu {
   nom: string; code: boolean; empreinte: boolean; empreinteId: string | null; defi: string | null; rpId: string | null; motDePasse: boolean;
@@ -87,7 +88,7 @@ function Deverrouiller({ c, relire, autreCompte, smsRequis }: { c: Connu; relire
         {c.motDePasse && (
           <div className="champ">
             <label htmlFor="mdp">Mot de passe</label>
-            <input id="mdp" type="password" autoComplete="current-password" required value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
+            <ChampSecret id="mdp" autoComplete="current-password" required value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
           </div>
         )}
         {c.empreinte && (
@@ -100,7 +101,7 @@ function Deverrouiller({ c, relire, autreCompte, smsRequis }: { c: Connu; relire
             {c.empreinte && <p className="separateur"><span>ou</span></p>}
             <div className="champ">
               <label htmlFor="code-perso">Mon code secret</label>
-              <input id="code-perso" ref={champCode} type="password" inputMode="numeric" pattern="[0-9]{4,6}" title="4 à 6 chiffres" autoComplete="off" required
+              <ChampSecret id="code-perso" ref={champCode} inputMode="numeric" pattern="[0-9]{4,6}" title="4 à 6 chiffres" autoComplete="off" required
                 autoFocus={!c.empreinte && !c.motDePasse} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
               <small>Les 4 à 6 chiffres choisis sur ce téléphone.</small>
             </div>

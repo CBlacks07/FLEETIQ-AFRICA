@@ -5,6 +5,7 @@ import { prevenir } from '@/lib/avis';
 import { creerEmpreinte, empreintePossible, erreurEmpreinte } from '@/lib/empreinte';
 import { envoyer } from '@/lib/envoyer';
 import { Icone } from './icone';
+import { ChampSecret } from './champ-secret';
 
 // Les mêmes règles que le serveur : on prévient avant d'envoyer
 const tropFacile = (c: string) => /^(\d)\1+$/.test(c) || '01234567890'.includes(c) || '09876543210'.includes(c);
@@ -93,13 +94,13 @@ export function ChoisirDeverrouillage({ suite, gestionnaire }: { suite: string; 
         <p className="doux">4 à 6 chiffres, faciles à retenir pour vous seul. Évitez 1234, votre date de naissance ou votre numéro.</p>
         <div className="champ">
           <label htmlFor="code1">Mon code</label>
-          <input id="code1" ref={premier} type="password" inputMode="numeric" pattern="[0-9]{4,6}" title="4 à 6 chiffres" autoComplete="new-password" required
+          <ChampSecret id="code1" ref={premier} inputMode="numeric" pattern="[0-9]{4,6}" title="4 à 6 chiffres" autoComplete="new-password" required
             aria-describedby={erreurCode ? 'erreur-code' : undefined}
             value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setEncore(''); setErreurCode(''); }} />
         </div>
         <div className="champ">
           <label htmlFor="code2">Le même code, encore</label>
-          <input id="code2" ref={second} type="password" inputMode="numeric" pattern="[0-9]{4,6}" title="4 à 6 chiffres" autoComplete="new-password" required
+          <ChampSecret id="code2" ref={second} inputMode="numeric" pattern="[0-9]{4,6}" title="4 à 6 chiffres" autoComplete="new-password" required
             aria-invalid={differents || undefined} aria-describedby={erreurCode ? 'erreur-code' : differents ? 'code-different' : undefined}
             value={encore} onChange={(e) => { setEncore(e.target.value.replace(/\D/g, '').slice(0, 6)); setErreurCode(''); }} />
           {differents && !erreurCode && <small id="code-different" className="rouge">Pas pareil que le premier code.</small>}

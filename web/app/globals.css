@@ -234,6 +234,13 @@ input, select, textarea {
 input:hover, select:hover, textarea:hover { border-color: var(--texte-doux); }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--encre); outline-offset: 0; border-color: var(--encre); }
 input[type='file'] { padding: 0.5rem; }
+/* Mot de passe ou code : un œil pour voir ce qu'on tape */
+.secret { position: relative; }
+.secret input { padding-right: 3.25rem; }
+.secret input::-ms-reveal, .secret input::-ms-clear { display: none; }
+.voir-secret { position: absolute; top: 0.3125rem; right: 0.3125rem; bottom: 0.3125rem; width: 2.5rem; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--texte-doux); cursor: pointer; }
+.voir-secret:hover { background: var(--encre-pale); color: var(--encre); }
+.voir-secret:focus-visible { outline: 2px solid var(--encre); outline-offset: 0; }
 input::file-selector-button { border: 0; border-radius: 5px; background: var(--encre-pale); color: var(--encre); font: inherit; font-weight: 600; font-size: 0.875rem; padding: 0.25rem 0.75rem; margin-right: 0.75rem; cursor: pointer; }
 textarea { min-height: 5.5rem; resize: vertical; }
 .formulaire { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.125rem; }
