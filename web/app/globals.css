@@ -870,4 +870,19 @@ section.conditions ul { font-size: 0.9375rem; }
 
 /* Import Excel : résultat de la vérification */
 .import-resultat { display: grid; gap: 0.875rem; }
+
+/* Exports Excel : une ligne par fichier */
+.exports-liste { list-style: none; margin: 0; padding: 0; display: grid; }
+.exports-liste li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: 0.875rem 0; border-top: 1px solid var(--ligne); }
+.exports-liste li:first-child { border-top: 0; padding-top: 0.25rem; }
+.exports-liste strong { color: var(--nuit); }
+.exports-liste p { margin: 0.125rem 0 0; color: var(--texte-doux); font-size: 0.875rem; }
+.export-icone { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border-radius: 10px; background: var(--encre-pale); color: var(--encre); }
+.export-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 12rem)); gap: 1rem; }
+.export-dates input { width: 100%; min-width: 0; box-sizing: border-box; }
+@media (max-width: 40rem) {
+  .exports-liste li { grid-template-columns: auto minmax(0, 1fr); }
+  .exports-liste .bouton { grid-column: 2; justify-self: start; }
+  .export-dates { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
 .import-resultat h3 { margin: 0.5rem 0 0; font-size: 1rem; color: var(--nuit); }

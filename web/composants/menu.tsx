@@ -12,7 +12,7 @@ const TITRES = ['Pilotage', 'Parc', 'Suivi'];
 const GROUPES = [
   [['/', 'Accueil', 'accueil'], ['/retards', 'Retards', 'alerte'], ['/a-reverser', 'À reverser', 'reverser'], ['/caisse', 'Caisse des agents', 'caisse']],
   [['/candidatures', 'Candidatures', 'candidature'], ['/motos', 'Motos', 'moto'], ['/conducteurs', 'Conducteurs', 'conducteur'], ['/investisseurs', 'Investisseurs', 'investisseurs']],
-  [['/demandes', 'Demandes de modification', 'candidature'], ['/journal', 'Journal', 'journal'], ['/notifications', 'Notifications', 'message'], ['/parametres', 'Paramètres', 'reglages']],
+  [['/demandes', 'Demandes de modification', 'candidature'], ['/journal', 'Journal', 'journal'], ['/exports', 'Exports Excel', 'fichier'], ['/notifications', 'Notifications', 'message'], ['/parametres', 'Paramètres', 'reglages']],
 ] as const;
 
 export function Menu({ nom, nonLues, candidatures, demandes }: { nom: string; nonLues: number; candidatures: number; demandes: number }) {

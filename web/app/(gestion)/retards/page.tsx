@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Action } from '@/composants/action';
 import { Chiffres, Entete, Plaque, Telephone, Vide } from '@/composants/affichage';
+import { Icone } from '@/composants/icone';
 import { Tableau } from '@/composants/tableau';
 import { api } from '@/lib/api';
 import { date, fcfa } from '@/lib/format';
@@ -28,7 +29,9 @@ export default async function Retards() {
   }
   return (
     <>
-      <Entete titre="Retards" texte="Les conducteurs qui doivent une semaine passée ou une pénalité." />
+      <Entete titre="Retards" texte="Les conducteurs qui doivent une semaine passée ou une pénalité.">
+        <a className="bouton" href="/api/exports/retards" download><Icone nom="fichier" />Exporter en Excel</a>
+      </Entete>
       <section className="semaine">
         <div><h2>Total à récupérer</h2><p className="du">{total((r) => r.total)}</p></div>
         <Chiffres liste={[

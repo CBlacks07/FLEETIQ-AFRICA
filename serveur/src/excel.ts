@@ -75,6 +75,9 @@ function lignesFeuille(f: Feuille): Row[] {
     for (let i = 0; i < f.aRemplir; i++) lignes.push(f.colonnes.map((c) => cellule(null, c)));
   }
   for (const l of f.lignes ?? []) lignes.push(f.colonnes.map((c, i) => cellule(l[i], c)));
+  if (!f.aRemplir && !f.lignes?.length) {
+    lignes.push([{ value: 'Rien à afficher pour cette période.', fontFamily: POLICE, fontSize: 11, fontStyle: 'italic', textColor: DOUX, columnSpan: n, height: 24, alignVertical: 'center', ...bordure }]);
+  }
   if (f.totaux?.length && f.lignes?.length) {
     lignes.push(f.colonnes.map((c, i) => {
       const total = f.totaux!.includes(i) ? f.lignes!.reduce((s, l) => s + (typeof l[i] === 'number' ? (l[i] as number) : 0), 0) : i === 0 ? 'Total' : null;

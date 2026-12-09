@@ -855,3 +855,33 @@ test('import Excel : on vérifie sans rien garder, puis tout passe d’un coup, 
   const deux = await envoi('/import/verifier', await classeur('TG-REP1'));
   assert.ok(deux.erreurs.some((e: { message: string }) => e.message.includes('déjà un compte')));
 });
+
+test('exports Excel : chaque liste se télécharge, avec la période choisie', async () => {
+  const { default: lire } = await import('read-excel-file/node');
+  const telecharger = async (chemin: string, qui = 'patron') => {
+    const r = await fetch(`${base}${chemin}`, { headers: { authorization: `Bearer ${jetons[qui as 'patron']}` } });
+    return { r, feuilles: r.status === 200 ? await lire(Buffer.from(await r.arrayBuffer())) : [] };
+  };
+  for (const sujet of ['paiements', 'reversements', 'commissions', 'retards', 'investisseurs', 'motos']) {
+    const { r, feuilles } = await telecharger(`/exports/${sujet}`);
+    assert.equal(r.status, 200, sujet);
+    assert.match(r.headers.get('content-disposition') ?? '', /filename\*=UTF-8''Fleetiq%20Africa/);
+    // Titre, info, ligne vide, puis les titres de colonnes
+    assert.ok(feuilles[0]!.data.length >= 5, sujet);
+  }
+
+  // Le paiement repris de l'import est dans sa période, et plus après
+  const dedans = (await telecharger('/exports/paiements?du=2027-12-01&au=2027-12-01')).feuilles[0]!.data;
+  const ligne = dedans.find((l) => l[1] === 'TG-REP1')!;
+  assert.deepEqual([ligne[5], ligne[7]], ['Avant l’application', 250_000]);
+  assert.equal(dedans.at(-1)![0], 'Total');
+  const dehors = (await telecharger('/exports/paiements?du=2027-12-02&au=2027-12-02')).feuilles[0]!.data;
+  assert.equal(dehors.find((l) => l[1] === 'TG-REP1'), undefined);
+
+  // Les commissions par moto donnent la part de l'investisseur repris : 225 000 F
+  const parMoto = (await telecharger('/exports/commissions')).feuilles.find((f) => f.sheet === 'Par moto')!.data;
+  assert.equal(parMoto.find((l) => l[0] === 'TG-REP1')![3], 225_000);
+
+  assert.equal((await telecharger('/exports/inconnu')).r.status, 404);
+  assert.equal((await telecharger('/exports/paiements?du=hier')).r.status, 400);
+});
