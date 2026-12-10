@@ -391,7 +391,7 @@ export class AuthController {
     return { id: s.id, nom: s.nom, telephone: s.telephone, role: s.role, motDePasseDefini: s.motDePasseDefini };
   }
 
-  @Roles(...TOUS) @SansMotDePasse() @ParMinute(5) @Post('mot-de-passe') @HttpCode(204)
+  @Roles(...TOUS) @SansMotDePasse() @ParMinute(10) @Post('mot-de-passe') @HttpCode(204)
   async motDePasse(@Moi() s: Session, @Body(new Valider(nouveauMotDePasse)) b: z.infer<typeof nouveauMotDePasse>) {
     await this.auth.changerMotDePasse(s, b.motDePasse, b.ancien);
   }
