@@ -8,7 +8,7 @@ import { chargerMotos, chargerReversements, compteInvestisseur } from './etats.j
 
 // Aides à la navigation du gestionnaire : recherche rapide et compteurs du menu
 
-const recherche = z.object({ q: z.string().trim().min(2).max(60) });
+const recherche = z.object({ q: z.string().trim().min(1).max(60) });
 
 // Sans accents ni majuscules, pour que « dede » trouve « Dédé »
 const simple = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -29,7 +29,9 @@ export class NavigationController {
     const num = chiffres(q);
     // Un numéro se cherche sans l'indicatif ni les espaces
     const telephone = (t: string | null) => num.length >= 4 && t !== null && chiffres(t).includes(num);
-    const trouve = (...textes: (string | null)[]) => textes.some((t) => t !== null && simple(t).includes(mot));
+    // Une seule lettre : les noms dont un mot commence par elle (« B » trouve Bamezon), sinon tout ce qui la contient sortirait
+    const court = mot.length < 2;
+    const trouve = (...textes: (string | null)[]) => textes.some((t) => t !== null && (court ? simple(t).split(/[^a-z0-9]+/).some((m) => m.startsWith(mot)) : simple(t).includes(mot)));
 
     const { rows: motos } = await this.bd.pool.query(
       `SELECT m.id, m.plaque, m.chassis, m.marque, m.modele, i.nom AS investisseur, d.nom AS conducteur
@@ -42,7 +44,7 @@ export class NavigationController {
        WHERE u.role IN ('investisseur', 'conducteur')`);
 
     const resultats: Resultat[] = [
-      ...motos.filter((m) => trouve(m.plaque, m.chassis) || simple(m.plaque).replace(/[^a-z0-9]/g, '').includes(mot.replace(/[^a-z0-9]/g, '')))
+      ...motos.filter(() => !court).filter((m) => trouve(m.plaque, m.chassis) || simple(m.plaque).replace(/[^a-z0-9]/g, '').includes(mot.replace(/[^a-z0-9]/g, '')))
         .map((m): Resultat => ({
           type: 'moto', titre: m.plaque, lien: `/motos/${m.id}`,
           detail: [`${m.marque} ${m.modele}`.trim(), `à ${m.investisseur}`, m.conducteur ? `conduite par ${m.conducteur}` : 'sans conducteur'].join(', '),

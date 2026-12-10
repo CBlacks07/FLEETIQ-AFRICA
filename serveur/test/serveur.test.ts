@@ -708,7 +708,7 @@ test('investisseur : identité vérifiée, plusieurs comptes, changement de comp
   assert.equal((await appeler('patron', 'PATCH', `/investisseurs/${id}/comptes`, { ...change, motif: 'Encore' })).statut, 400, 'rien n’a changé');
 });
 
-test('appareil de confiance : code ou empreinte sans SMS, puis SMS après 60 jours, 5 essais ou « oublier ce téléphone »', async () => {
+test('appareil de confiance : code ou empreinte sans SMS, puis SMS après 60 jours, 5 essais ou « oublier cet appareil »', async () => {
   const ANDROID = 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36';
   // Une connexion par code SMS, comme sur un nouveau téléphone
   async function parSms(qui: string, tel: string, appareil?: string) {
@@ -959,8 +959,12 @@ test('recherche rapide et compteurs du menu', async () => {
   assert.equal(kodjo.lien, `/motos/${m.id}`);
   // Quelques chiffres du téléphone, avec un espace
   assert.ok((await chercher('96 000 001')).some((r: { titre: string; type: string }) => r.titre === 'Afi Reprise' && r.type === 'investisseur'));
-  const r = await fetch(`${base}/recherche?q=a`, { headers: { authorization: `Bearer ${jetons.patron}` } });
-  assert.equal(r.status, 400, 'au moins 2 caractères');
+  // Une seule lettre : les noms dont un mot commence par elle, sans les motos
+  const une = await chercher('r');
+  assert.ok(une.some((r: { titre: string }) => r.titre === 'Afi Reprise'), '« r » trouve Reprise');
+  assert.ok(une.every((r: { type: string; titre: string }) => r.type !== 'moto' && /(^|[^a-z])r/i.test(r.titre)));
+  const r = await fetch(`${base}/recherche?q=`, { headers: { authorization: `Bearer ${jetons.patron}` } });
+  assert.equal(r.status, 400, 'vide refusé');
   const c = await ok('patron', 'GET', '/compteurs');
   assert.ok(c.retards >= 1 && c.aReverser >= 1);
 });

@@ -34,7 +34,7 @@ export class AppareilsController {
   }
 
   private appareilDe(s: Session): string {
-    if (!s.appareil) throw new BadRequestException('Reconnectez-vous avec un code SMS sur ce téléphone, puis recommencez.');
+    if (!s.appareil) throw new BadRequestException('Reconnectez-vous avec un code SMS sur cet appareil, puis recommencez.');
     return s.appareil;
   }
 

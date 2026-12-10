@@ -85,7 +85,7 @@ export function ChoisirDeverrouillage({ suite, gestionnaire }: { suite: string; 
       {possible && (
         <section className="choix-ouverture">
           <h2><Icone nom="cadenas" />Avec mon empreinte</h2>
-          <p className="doux">Le plus simple : posez le doigt, ou montrez votre visage. Votre empreinte reste dans le téléphone, Fleetiq Africa ne la voit jamais.</p>
+          <p className="doux">Le plus simple : posez le doigt, ou montrez votre visage. Votre empreinte reste dans l’appareil, Fleetiq Africa ne la voit jamais.</p>
           <button type="button" className="bouton principal" disabled={envoi} onClick={empreinte}>{envoi ? 'Un instant…' : 'Utiliser mon empreinte'}</button>
         </section>
       )}

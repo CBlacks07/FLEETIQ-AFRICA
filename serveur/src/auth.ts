@@ -205,7 +205,7 @@ export class Auth {
               coalesce(u.verrouille_jusqu > now(), false) AS verrouille
        FROM appareil a JOIN utilisateur u ON u.id = a.utilisateur WHERE a.cle_hash = $1 AND a.retire_le IS NULL`,
       [hacherCle(b.appareil), ABSENCE_MAX_JOURS]);
-    if (!a || !a.actif) throw smsRequis('Ce téléphone n’est plus reconnu. Connectez-vous avec un code SMS.');
+    if (!a || !a.actif) throw smsRequis('Cet appareil n’est plus reconnu. Connectez-vous avec un code SMS.');
     const retirer = () => this.bd.pool.query('UPDATE appareil SET retire_le = now() WHERE id = $1', [a.id]);
     if (a.trop_vieux) {
       await retirer();
@@ -227,7 +227,7 @@ export class Auth {
       compteur = signatureValide({ cle: a.empreinte_cle, alg: a.empreinte_alg, compteur: Number(a.empreinte_compteur) }, b.empreinte, a.defi);
       ok = compteur !== null;
     } else if (b.code) {
-      if (!a.code_hash) throw new BadRequestException('Aucun code choisi sur ce téléphone');
+      if (!a.code_hash) throw new BadRequestException('Aucun code choisi sur cet appareil');
       ok = await motDePasseValide(b.code, a.code_hash);
     } else {
       throw new BadRequestException('Empreinte ou code attendu');

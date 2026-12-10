@@ -21,7 +21,7 @@ export default async function Securite({ searchParams }: { searchParams: Promise
         <div>
           <p className="espace">Fleetiq Africa, sécurité</p>
           <h1>Ouvrir plus vite</h1>
-          <p>{prenom(moi.nom)}, ce téléphone est maintenant reconnu. Choisissez comment l’ouvrir la prochaine fois, sans attendre de code SMS.</p>
+          <p>{prenom(moi.nom)}, cet appareil est maintenant reconnu. Choisissez comment l’ouvrir la prochaine fois, sans attendre de code SMS.</p>
         </div>
         <ChoisirDeverrouillage suite={apres} gestionnaire={moi.role === 'gestionnaire'} />
       </main>

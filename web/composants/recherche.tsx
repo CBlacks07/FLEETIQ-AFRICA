@@ -47,10 +47,10 @@ export function Recherche() {
     if (ouverte) setTimeout(() => champ.current?.focus(), 0);
   }, [ouverte]);
 
-  // On attend une courte pause dans la frappe avant de chercher
+  // Les résultats suivent la frappe, dès la première lettre (une courte pause évite une demande par touche)
   useEffect(() => {
     const mot = q.trim();
-    if (mot.length < 2) return setResultats(null);
+    if (!mot) return setResultats(null);
     const arret = new AbortController();
     const t = setTimeout(async () => {
       const r = await fetch(`/api/recherche?q=${encodeURIComponent(mot)}`, { signal: arret.signal }).catch(() => null);
@@ -58,7 +58,7 @@ export function Recherche() {
         setResultats(await r.json());
         setChoisi(0);
       }
-    }, 200);
+    }, 150);
     return () => { clearTimeout(t); arret.abort(); };
   }, [q]);
 

@@ -17,12 +17,12 @@ export function Quitter() {
         <div className="formulaire">
           <p className="doux">
             {oublier
-              ? 'Ce téléphone sera oublié : il faudra un code SMS pour revenir.'
-              : 'Ce téléphone reste reconnu : pour revenir, votre empreinte ou votre code secret suffira.'}
+              ? 'Cet appareil sera oublié : il faudra un code SMS pour revenir.'
+              : 'Cet appareil reste reconnu : pour revenir, votre empreinte ou votre code secret suffira.'}
           </p>
           <label className="case">
             <input type="checkbox" checked={oublier} onChange={(e) => setOublier(e.target.checked)} />
-            <span>Oublier ce téléphone (prêté, partagé ou que je vais donner)</span>
+            <span>Oublier cet appareil (prêté, partagé ou que je vais donner)</span>
           </label>
           <div className="actions fin">
             <button type="button" className="bouton" disabled={envoi} onClick={fermer}>Revenir</button>

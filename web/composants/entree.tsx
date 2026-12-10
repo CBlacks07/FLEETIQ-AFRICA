@@ -83,7 +83,7 @@ function Deverrouiller({ c, relire, autreCompte, smsRequis }: { c: Connu; relire
 
   return (
     <>
-      <div><h1>Connexion</h1><p>Bon retour, {prenom(c.nom)}. Ce téléphone est reconnu : pas besoin de code SMS.</p></div>
+      <div><h1>Connexion</h1><p>Bon retour, {prenom(c.nom)}. Cet appareil est reconnu : pas besoin de code SMS.</p></div>
       <form className="formulaire" onSubmit={parCode}>
         {c.motDePasse && (
           <div className="champ">
@@ -103,7 +103,7 @@ function Deverrouiller({ c, relire, autreCompte, smsRequis }: { c: Connu; relire
               <label htmlFor="code-perso">Mon code secret</label>
               <ChampSecret id="code-perso" ref={champCode} inputMode="numeric" pattern="[0-9]{4,6}" title="4 à 6 chiffres" autoComplete="off" required
                 autoFocus={!c.empreinte && !c.motDePasse} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
-              <small>Les 4 à 6 chiffres choisis sur ce téléphone.</small>
+              <small>Les 4 à 6 chiffres choisis sur cet appareil.</small>
             </div>
             <button className={`bouton ${c.empreinte ? '' : 'principal'}`} disabled={envoi}>{envoi ? 'Un instant…' : 'Ouvrir avec mon code'}</button>
           </>

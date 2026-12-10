@@ -18,7 +18,7 @@ export async function empreintePossible(): Promise<boolean> {
 export function erreurEmpreinte(e: unknown): string {
   const nom = e instanceof DOMException ? e.name : '';
   if (nom === 'NotAllowedError' || nom === 'AbortError') return 'Empreinte annulée ou trop lente. Réessayez.';
-  if (nom === 'InvalidStateError') return 'Cette empreinte est déjà enregistrée sur ce téléphone.';
+  if (nom === 'InvalidStateError') return 'Cette empreinte est déjà enregistrée sur cet appareil.';
   if (nom === 'SecurityError') return 'L’empreinte demande une adresse sécurisée (https). Choisissez un code.';
   return 'Votre téléphone n’a pas pu utiliser l’empreinte. Choisissez un code.';
 }

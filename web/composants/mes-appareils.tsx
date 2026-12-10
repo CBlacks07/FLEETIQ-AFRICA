@@ -20,13 +20,13 @@ export async function MesAppareils({ retour }: { retour: string }) {
         </Link>
       </div>
       <p className="confiance"><Icone nom="cadenas" />
-        <span>Ces appareils s’ouvrent avec votre empreinte ou votre code, sans SMS. Un téléphone perdu ou prêté ? Retirez-le : il faudra un code SMS pour y revenir.</span></p>
+        <span>Ces appareils s’ouvrent avec votre empreinte ou votre code, sans SMS. Un appareil perdu ou prêté ? Retirez-le : il faudra un code SMS pour y revenir.</span></p>
       {liste.length ? (
         <ul className="appareils">
           {liste.map((a) => (
             <li key={a.id}>
               <div>
-                <strong>{a.nom}{a.actuel && <span className="statut bon">Ce téléphone</span>}</strong>
+                <strong>{a.nom}{a.actuel && <span className="statut bon">Cet appareil</span>}</strong>
                 <span className="puces-etat">
                   {a.empreinte && <span className="statut neutre">Empreinte</span>}
                   {a.code && <span className="statut neutre">Code secret</span>}
@@ -35,7 +35,7 @@ export async function MesAppareils({ retour }: { retour: string }) {
                 <span className="doux petit">Utilisé le {dateHeure(a.utiliseLe)}, ajouté le {dateHeure(a.creeLe)}</span>
               </div>
               <Action bouton="Retirer" style="leger" chemin={`auth/appareils/${a.id}/retirer`} titre={`Retirer ${a.nom} ?`} valider="Retirer l’appareil"
-                fait="Appareil retiré" texte={a.actuel ? 'C’est ce téléphone : vous serez déconnecté, et il faudra un code SMS pour revenir.' : 'Il faudra un code SMS pour se connecter depuis cet appareil.'} />
+                fait="Appareil retiré" texte={a.actuel ? 'C’est cet appareil : vous serez déconnecté, et il faudra un code SMS pour revenir.' : 'Il faudra un code SMS pour se connecter depuis cet appareil.'} />
             </li>
           ))}
         </ul>
