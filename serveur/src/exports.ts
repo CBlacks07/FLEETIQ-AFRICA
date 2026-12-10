@@ -231,6 +231,100 @@ async function motos(x: Contexte): Promise<Feuille[]> {
   }];
 }
 
+const TYPES_PAPIER: Record<string, string> = {
+  assurance: 'Assurance', carte_grise: 'Carte grise', visite_technique: 'Visite technique', vignette: 'Vignette', autre: 'Autre pièce',
+};
+const TYPES_INCIDENT: Record<string, string> = { accident: 'Accident', infraction: 'Infraction', vol: 'Vol', panne: 'Panne', autre: 'Autre' };
+const TYPES_ENTRETIEN: Record<string, string> = {
+  vidange: 'Vidange', pneus: 'Pneus', freins: 'Freins', revision: 'Révision', reparation: 'Réparation', autre: 'Autre',
+};
+// Une date de la base (« 2026-12-10 ») en date Excel
+const date = (d: string | null) => (d ? new Date(`${d}T00:00:00Z`) : null);
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+// La période choisie, pour un champ date de la base
+const dansJour = (x: Contexte, d: string) => (!x.du || d >= iso(x.du)) && (!x.au || d < iso(x.au));
+
+// Tous les papiers de toutes les motos, avec leur validité au jour de l'export
+async function papiers(x: Contexte): Promise<Feuille[]> {
+  const ajd = iso(x.maintenant);
+  const { rows } = await x.q.query(
+    `SELECT DISTINCT ON (p.moto, p.type, lower(coalesce(p.libelle, ''))) p.type, p.libelle, p.numero, p.organisme, p.debut, p.fin, p.montant, m.plaque
+     FROM moto_papier p JOIN moto m ON m.id = p.moto
+     ORDER BY p.moto, p.type, lower(coalesce(p.libelle, '')), p.cree_le DESC`);
+  const validite = (fin: string | null) => {
+    if (!fin) return 'Sans date de fin';
+    if (fin < ajd) return 'Expiré';
+    return (Date.parse(fin) - Date.parse(ajd)) / 86_400_000 <= 30 ? 'Expire bientôt' : 'Valable';
+  };
+  const lignes = rows
+    .sort((a, b) => a.plaque.localeCompare(b.plaque, 'fr') || String(a.fin ?? '9').localeCompare(String(b.fin ?? '9')))
+    .map((p): Valeur[] => [
+      p.plaque, p.type === 'autre' ? p.libelle : TYPES_PAPIER[p.type], p.numero ?? '', p.organisme ?? '',
+      date(p.debut), date(p.fin), validite(p.fin), p.montant,
+    ]);
+  return [{
+    nom: 'Papiers', titre: 'Papiers des motos', info: `${x.info}. Le dernier papier enregistré de chaque sorte, pour chaque moto.`,
+    colonnes: [
+      { titre: 'Moto', largeur: 13 },
+      { titre: 'Papier', largeur: 22 },
+      { titre: 'Numéro', largeur: 20 },
+      { titre: 'Organisme', largeur: 22 },
+      { titre: 'Début', largeur: 12, type: 'date' },
+      { titre: 'Fin', largeur: 12, type: 'date' },
+      { titre: 'Validité', largeur: 16 },
+      { titre: 'Montant (F)', largeur: 14, type: 'montant' },
+    ],
+    lignes, totaux: [7],
+  }];
+}
+
+async function incidents(x: Contexte): Promise<Feuille[]> {
+  const { rows } = await x.q.query(
+    `SELECT i.type, i.date, i.lieu, i.description, i.montant, i.a_rembourser, i.rembourse_le, m.plaque, c.nom AS conducteur
+     FROM moto_incident i JOIN moto m ON m.id = i.moto LEFT JOIN utilisateur c ON c.id = i.conducteur ORDER BY i.date, i.cree_le`);
+  const lignes = rows.filter((i) => dansJour(x, i.date)).map((i): Valeur[] => [
+    date(i.date), i.plaque, TYPES_INCIDENT[i.type] ?? i.type, i.conducteur ?? '', i.lieu ?? '', i.description, i.montant,
+    !i.a_rembourser ? 'Entreprise' : i.rembourse_le ? 'Conducteur, remboursé' : 'Conducteur, à rembourser',
+  ]);
+  return [{
+    nom: 'Incidents', titre: 'Accidents et infractions', info: x.info,
+    colonnes: [
+      { titre: 'Date', largeur: 12, type: 'date' },
+      { titre: 'Moto', largeur: 13 },
+      { titre: 'Quoi', largeur: 12 },
+      { titre: 'Conducteur', largeur: 26 },
+      { titre: 'Lieu', largeur: 20 },
+      { titre: 'Ce qui s’est passé', largeur: 45 },
+      { titre: 'Montant (F)', largeur: 14, type: 'montant' },
+      { titre: 'À la charge de', largeur: 24 },
+    ],
+    lignes, totaux: [6],
+  }];
+}
+
+async function entretiens(x: Contexte): Promise<Feuille[]> {
+  const { rows } = await x.q.query(
+    `SELECT e.type, e.date, e.kilometrage, e.prestataire, e.description, e.montant, e.prochain, m.plaque
+     FROM moto_entretien e JOIN moto m ON m.id = e.moto ORDER BY e.date, e.cree_le`);
+  const lignes = rows.filter((e) => dansJour(x, e.date)).map((e): Valeur[] => [
+    date(e.date), e.plaque, TYPES_ENTRETIEN[e.type] ?? e.type, e.kilometrage, e.prestataire ?? '', e.description ?? '', e.montant, date(e.prochain),
+  ]);
+  return [{
+    nom: 'Entretien', titre: 'Entretien des motos', info: x.info,
+    colonnes: [
+      { titre: 'Date', largeur: 12, type: 'date' },
+      { titre: 'Moto', largeur: 13 },
+      { titre: 'Quoi', largeur: 13 },
+      { titre: 'Kilomètres', largeur: 11, type: 'nombre' },
+      { titre: 'Garage', largeur: 22 },
+      { titre: 'Détail', largeur: 40 },
+      { titre: 'Coût (F)', largeur: 14, type: 'montant' },
+      { titre: 'Prochain passage', largeur: 13, type: 'date' },
+    ],
+    lignes, totaux: [6],
+  }];
+}
+
 // Sujet → titre du fichier, construction, et si la période choisie s'applique
 export const EXPORTS: Record<string, { nom: string; feuilles: (x: Contexte) => Promise<Feuille[]>; parPeriode: boolean }> = {
   paiements: { nom: 'Paiements', feuilles: paiements, parPeriode: true },
@@ -239,6 +333,9 @@ export const EXPORTS: Record<string, { nom: string; feuilles: (x: Contexte) => P
   retards: { nom: 'Retards', feuilles: retards, parPeriode: false },
   investisseurs: { nom: 'Investisseurs', feuilles: investisseurs, parPeriode: false },
   motos: { nom: 'Motos', feuilles: motos, parPeriode: false },
+  papiers: { nom: 'Papiers des motos', feuilles: papiers, parPeriode: false },
+  incidents: { nom: 'Accidents et infractions', feuilles: incidents, parPeriode: true },
+  entretiens: { nom: 'Entretien des motos', feuilles: entretiens, parPeriode: true },
 };
 
 function texteInfo(sujet: { parPeriode: boolean }, p: Periode, maintenant: Date, auteur: string) {

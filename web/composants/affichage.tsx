@@ -119,7 +119,7 @@ export const ACTIONS: Record<string, string> = {
   reversement_signale: 'Problème signalé', signalement_repondu: 'Réponse au signalement', reversement_annule: 'Reversement annulé',
   contrat_cree: 'Contrat créé', contrat_solde: 'Contrat soldé', contrat_rouvert: 'Contrat rouvert', contrat_resilie: 'Contrat résilié',
   conducteur_remplace: 'Conducteur remplacé', surplus_rendu: 'Surplus rendu', dette_abandonnee: 'Dette annulée',
-  coupure: 'Moteur coupé', remise_en_marche: 'Moteur remis en marche', incident: 'Incident', incident_note: 'Accident ou infraction noté', papier_ajoute: 'Papier de moto ajouté', relance: 'Relance', relance_sms: 'SMS de relance',
+  coupure: 'Moteur coupé', remise_en_marche: 'Moteur remis en marche', incident: 'Incident', incident_note: 'Accident ou infraction noté', papier_ajoute: 'Papier de moto ajouté', incident_rembourse: 'Amende remboursée', entretien_note: 'Entretien noté', relance: 'Relance', relance_sms: 'SMS de relance',
   import_excel: 'Import depuis Excel', paiement_reprise: 'Déjà payé avant l’application', reversement_reprise: 'Déjà reversé avant l’application',
   agent_cree: 'Agent ajouté', investisseur_cree: 'Investisseur ajouté', conducteur_cree: 'Conducteur ajouté',
   appareil_ajoute: 'Nouvel appareil', appareil_code_choisi: 'Code secret choisi', appareil_empreinte_choisie: 'Empreinte enregistrée',
@@ -137,6 +137,7 @@ export const ACTIONS: Record<string, string> = {
 export function pastille(action: string): [NomIcone, string] {
   if (/candidat/.test(action)) return ['candidature', action.endsWith('refusee') ? 'mauvais' : action.endsWith('acceptee') ? 'bon' : ''];
   if (/annul|echoue|different|signale|bloque|desactive|resilie|interdite|retiree/.test(action)) return ['alerte', 'mauvais'];
+  if (/rembourse/.test(action)) return ['billet', 'bon'];
   if (/coupure|incident|relance|penalite/.test(action)) return ['alerte', 'attention'];
   if (/paiement_recu|reversement|especes|solde|surplus/.test(action)) return ['billet', 'bon'];
   if (/paiement/.test(action)) return ['billet', ''];
@@ -144,6 +145,7 @@ export function pastille(action: string): [NomIcone, string] {
   if (/connexion|mot_de_passe/.test(action)) return ['cadenas', ''];
   if (/parametres/.test(action)) return ['reglages', ''];
   if (/papier/.test(action)) return ['fichier', ''];
+  if (/entretien/.test(action)) return ['reglages', ''];
   if (/contrat/.test(action)) return ['fichier', ''];
   return ['conducteur', ''];
 }

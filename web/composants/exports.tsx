@@ -21,12 +21,15 @@ const PAR_PERIODE = [
   ['paiements', 'Paiements reçus', 'Chaque paiement des conducteurs : date, moto, moyen, référence, montant et frais. Les paiements annulés sont sur une feuille à part.'],
   ['reversements', 'Reversements', 'Ce qui a été envoyé à chaque investisseur, avec la référence et le statut.'],
   ['commissions', 'Commissions', 'Ce que gagne l’entreprise, mois par mois puis moto par moto, frais des opérateurs déduits.'],
+  ['incidents', 'Accidents et infractions', 'Chaque incident avec la moto, le conducteur, le montant et qui le paie.'],
+  ['entretiens', 'Entretien des motos', 'Vidanges, pneus, réparations : date, garage, coût et prochain passage.'],
 ] as const;
 
 const SITUATION = [
   ['retards', 'Retards', 'Les conducteurs qui doivent de l’argent, avec la date de la dernière relance.'],
   ['investisseurs', 'Comptes des investisseurs', 'Capital investi, gagné, reversé et ce qui reste à reverser.'],
   ['motos', 'Parc de motos', 'Chaque moto avec son conducteur, son statut, ce qui est payé et ce qui reste.'],
+  ['papiers', 'Papiers des motos', 'Assurance, carte grise, visite, vignette de chaque moto, avec ce qui a expiré ou va expirer.'],
 ] as const;
 
 function Ligne({ sujet, titre, texte, requete }: { sujet: string; titre: string; texte: string; requete?: string }) {

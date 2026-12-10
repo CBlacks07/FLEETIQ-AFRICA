@@ -5,6 +5,7 @@ import { dateFr, fcfa, journaliser, notifier, notifierGestionnaire } from './com
 import { Public } from './auth.js';
 import { config, horloge } from './config.js';
 import { chargerMotos, somme } from './etats.js';
+import { echeancesParc } from './historique-moto.js';
 import { remplir, texteModele } from './messages.js';
 import { Sms } from './sms.js';
 
@@ -31,6 +32,7 @@ const PLANNING = [
   { nom: 'rappelDimanche', jours: [0], heures: [10], minute: 0, delai: 2 * HEURE },
   { nom: 'cloturer', jours: null, heures: null, minute: 0, delai: Infinity },
   { nom: 'alerterGestionnaire', jours: [0], heures: [12], minute: 30, delai: 6 * HEURE },
+  { nom: 'alerterEcheances', jours: null, heures: [7], minute: 0, delai: Infinity },
   { nom: 'expirerPaiements', jours: null, heures: null, minute: 15, delai: Infinity },
   { nom: 'nettoyer', jours: null, heures: [3], minute: 45, delai: Infinity },
 ] as const;
@@ -108,6 +110,23 @@ export class Taches {
         : 'Aucun impayé cette semaine.';
       await notifierGestionnaire(q, `Clôture du ${dateFr(maintenant)}`, message,
         { sms: retards.length > 0, cle: `alerte:${maintenant.toISOString().slice(0, 10)}` });
+    });
+  }
+
+  // Chaque matin : papiers qui expirent, entretiens à faire. Une seule alerte par papier et par étape
+  // (bientôt, puis expiré), pour ne pas répéter la même chaque jour
+  @Cron('0 7 * * *', LOME)
+  async alerterEcheances() {
+    await this.bd.tx(async (q) => {
+      for (const e of await echeancesParc(q)) {
+        const quand = e.date.split('-').reverse().join('/');
+        const [titre, message] = e.sorte === 'entretien'
+          ? [e.passe ? 'Entretien en retard' : 'Entretien à prévoir',
+            `Moto ${e.plaque} : l’entretien était prévu ${e.passe ? 'le' : 'pour le'} ${quand}.`]
+          : [`${e.quoi} à renouveler`,
+            `Moto ${e.plaque} : ${e.quoi} ${e.passe ? 'n’est plus valable depuis le' : 'n’est valable que jusqu’au'} ${quand}.`];
+        await notifierGestionnaire(q, titre, message, { cle: `echeance:${e.cle}:${e.passe ? 'passe' : 'bientot'}` });
+      }
     });
   }
 

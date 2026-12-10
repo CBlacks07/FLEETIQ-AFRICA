@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Action, type Champ } from '@/composants/action';
 import { ACTIONS, Carnet, Chiffres, ContratsGeneres, Entete, LienConducteur, Pastille, StatutDeMoto, Telephone, Vide } from '@/composants/affichage';
 import { Galerie } from '@/composants/galerie';
-import { IncidentsMoto, PapiersMoto } from '@/composants/historique-moto';
+import { EntretiensMoto, IncidentsMoto, PapiersMoto } from '@/composants/historique-moto';
 import { Tableau } from '@/composants/tableau';
 import { api } from '@/lib/api';
 import { date, dateHeure, fcfa, MODES, rythme } from '@/lib/format';
@@ -246,6 +246,7 @@ export default async function PageMoto({ params }: { params: Promise<{ id: strin
 
         <PapiersMoto moto={id} papiers={moto.papiers} />
         <IncidentsMoto moto={id} incidents={moto.incidents} />
+        <EntretiensMoto moto={id} entretiens={moto.entretiens} />
 
         <section className="bloc">
           <div className="bloc-titre">

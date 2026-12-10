@@ -3,7 +3,7 @@ import { Vide } from './affichage';
 import { Icone } from './icone';
 import { Tableau } from './tableau';
 import { date, dateHeure, fcfa } from '@/lib/format';
-import type { IncidentMoto, PapierMoto } from '@/lib/types';
+import type { EntretienMoto, IncidentMoto, PapierMoto } from '@/lib/types';
 
 export const TYPES_PAPIER: Record<PapierMoto['type'], string> = {
   assurance: 'Assurance', carte_grise: 'Carte grise', visite_technique: 'Visite technique', vignette: 'Vignette', autre: 'Autre pièce',
@@ -11,13 +11,16 @@ export const TYPES_PAPIER: Record<PapierMoto['type'], string> = {
 export const TYPES_INCIDENT: Record<IncidentMoto['type'], string> = {
   accident: 'Accident', infraction: 'Infraction', vol: 'Vol', panne: 'Panne', autre: 'Autre',
 };
+export const TYPES_ENTRETIEN: Record<EntretienMoto['type'], string> = {
+  vidange: 'Vidange', pneus: 'Pneus', freins: 'Freins', revision: 'Révision', reparation: 'Réparation', autre: 'Autre',
+};
 // Les papiers que chaque moto doit avoir : une ligne même s'ils manquent
 const ESSENTIELS: PapierMoto['type'][] = ['assurance', 'carte_grise', 'visite_technique', 'vignette'];
 const BIENTOT = 30 * 86_400_000;
 
 const nomPapier = (p: PapierMoto) => (p.type === 'autre' ? p.libelle ?? 'Autre pièce' : TYPES_PAPIER[p.type]);
 
-function Document({ fichier, pdf }: { fichier: string | null; pdf: boolean | null }) {
+export function Document({ fichier, pdf }: { fichier: string | null; pdf: boolean | null }) {
   if (!fichier) return <span className="doux">Aucun</span>;
   return <a href={`/api/fichiers/${fichier}`} target="_blank" rel="noreferrer"><Icone nom={pdf ? 'fichier' : 'photo'} />{pdf ? 'PDF' : 'Photo'}</a>;
 }
@@ -83,6 +86,14 @@ export function PapiersMoto({ moto, papiers }: { moto: string; papiers: PapierMo
   );
 }
 
+// Un montant mis à la charge du conducteur : à rembourser, ou remboursé
+export function Remboursement({ i }: { i: Pick<IncidentMoto, 'aRembourser' | 'rembourseLe' | 'montant'> }) {
+  if (!i.aRembourser) return null;
+  return i.rembourseLe
+    ? <span className="statut bon">Remboursé par le conducteur le {date(i.rembourseLe)}</span>
+    : <span className="statut attention">{fcfa(i.montant ?? 0)} à rembourser par le conducteur</span>;
+}
+
 // Accidents, infractions, vols, pannes : avec le conducteur qui avait la moto ce jour-là
 export function IncidentsMoto({ moto, incidents }: { moto: string; incidents: IncidentMoto[] }) {
   const total = incidents.reduce((s, i) => s + (i.montant ?? 0), 0);
@@ -98,6 +109,9 @@ export function IncidentsMoto({ moto, incidents }: { moto: string; incidents: In
             { nom: 'lieu', label: 'Lieu', facultatif: true },
             { nom: 'description', label: 'Ce qui s’est passé', type: 'texte' },
             { nom: 'montant', label: 'Montant (FCFA)', type: 'nombre', facultatif: true, aide: 'Amende, réparation, franchise…' },
+            { nom: 'charge', label: 'Qui paie ce montant', type: 'choix', valeur: 'entreprise', options: [
+              { valeur: 'entreprise', label: 'L’entreprise' }, { valeur: 'conducteur', label: 'Le conducteur, qui devra rembourser' },
+            ], aide: 'Si le conducteur paie, le montant reste sur sa fiche jusqu’à ce que vous notiez le remboursement.' },
             { nom: 'fichier', label: 'Photo, constat ou procès-verbal', type: 'fichier', facultatif: true },
           ]} />
       </div>
@@ -120,6 +134,7 @@ export function IncidentsMoto({ moto, incidents }: { moto: string; incidents: In
                 {i.montant ? <span>{fcfa(i.montant)}</span> : null}
               </div>
               <span>{i.description}</span>
+              {i.aRembourser && <span><Remboursement i={i} /></span>}
               <span className="doux petit">
                 {[i.conducteur ? `Conducteur : ${i.conducteur}` : 'Pas de conducteur ce jour-là', i.lieu].filter(Boolean).join(', ')}
                 {i.fichier && <> · <a href={`/api/fichiers/${i.fichier}`} target="_blank" rel="noreferrer">{i.pdf ? 'Voir le PDF' : 'Voir la photo'}</a></>}
@@ -129,6 +144,49 @@ export function IncidentsMoto({ moto, incidents }: { moto: string; incidents: In
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+// Vidanges, pneus, réparations : ce que coûte chaque moto, et quand la faire repasser au garage
+export function EntretiensMoto({ moto, entretiens }: { moto: string; entretiens: EntretienMoto[] }) {
+  const total = entretiens.reduce((s, e) => s + (e.montant ?? 0), 0);
+  // Le prochain passage est celui prévu au dernier entretien
+  const prochain = entretiens[0]?.prochain ?? null;
+  const enRetard = prochain !== null && Date.parse(`${prochain}T23:59:59Z`) < Date.now();
+  return (
+    <section className="bloc">
+      <div className="bloc-titre">
+        <h2>Entretien</h2>
+        <Action bouton="Noter un entretien" icone="reglages" style="leger" valider="Enregistrer" fait="Entretien noté" chemin={`motos/${moto}/entretiens`}
+          texte="Donnez la date du prochain passage : vous serez prévenu une semaine avant."
+          champs={[
+            { nom: 'type', label: 'Quoi', type: 'choix', options: Object.entries(TYPES_ENTRETIEN).map(([valeur, label]) => ({ valeur, label })) },
+            { nom: 'date', label: 'Fait le', type: 'date' },
+            { nom: 'kilometrage', label: 'Kilomètres au compteur', facultatif: true },
+            { nom: 'prestataire', label: 'Garage ou mécanicien', facultatif: true },
+            { nom: 'description', label: 'Détail', type: 'texte', facultatif: true, aide: 'Pièces changées, travaux faits…' },
+            { nom: 'montant', label: 'Coût (FCFA)', type: 'nombre', facultatif: true },
+            { nom: 'prochain', label: 'Prochain passage prévu le', type: 'date', facultatif: true },
+            { nom: 'fichier', label: 'Photo ou PDF de la facture', type: 'fichier', facultatif: true },
+          ]} />
+      </div>
+      {entretiens.length > 0 && (
+        <p className="doux">
+          {entretiens.length} passage{entretiens.length > 1 ? 's' : ''} au garage{total > 0 && `, ${fcfa(total)} en tout`}.
+          {prochain && <> Prochain passage {enRetard ? <span className="statut mauvais">prévu le {date(prochain)}, en retard</span> : <strong>le {date(prochain)}</strong>}.</>}
+        </p>
+      )}
+      {entretiens.length ? (
+        <Tableau lignes={entretiens} cle={(e) => e.id} colonnes={[
+          { titre: 'Date', cellule: (e) => <span className="insecable">{date(e.date)}</span> },
+          { titre: 'Quoi', cellule: (e) => <span><strong>{TYPES_ENTRETIEN[e.type]}</strong>{e.description && <><br /><span className="doux petit">{e.description}</span></>}</span> },
+          { titre: 'Kilomètres', nombre: true, cellule: (e) => (e.kilometrage !== null ? `${e.kilometrage.toLocaleString('fr-FR')} km` : '') },
+          { titre: 'Garage', cellule: (e) => e.prestataire ?? '' },
+          { titre: 'Coût', nombre: true, cellule: (e) => (e.montant ? fcfa(e.montant) : '') },
+          { titre: 'Facture', cellule: (e) => <Document fichier={e.fichier} pdf={e.pdf} /> },
+        ]} />
+      ) : <Vide icone="reglages">Aucun entretien noté.</Vide>}
     </section>
   );
 }

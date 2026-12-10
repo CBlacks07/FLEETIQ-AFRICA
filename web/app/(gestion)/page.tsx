@@ -38,6 +38,7 @@ function echeance(debut: Date, maintenant: Date) {
 }
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+const jourFr = (d: string) => d.split('-').reverse().join('/');
 
 export default async function Accueil({ searchParams }: { searchParams: Promise<{ vue?: string; parc?: string }> }) {
   const { vue: v, parc: p } = await searchParams;
@@ -148,6 +149,33 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
           ) : <Vide icone="valide">Rien d’urgent. Tout est à jour.</Vide>}
         </section>
       </div>
+
+      {t.echeances.length > 0 && (
+        <section className="bloc">
+          <div className="bloc-titre">
+            <div>
+              <h2>Papiers et entretien</h2>
+              <p className="doux petit">Les papiers qui expirent dans les 30 jours et les entretiens prévus dans la semaine. Touchez une moto pour ajouter le nouveau papier ou noter l’entretien.</p>
+            </div>
+          </div>
+          <ul className="priorites">
+            {t.echeances.map((e) => (
+              <li key={`${e.cle}`}>
+                <span className={`pastille ${e.passe ? 'mauvais' : 'attention'}`}><Icone nom={e.sorte === 'papier' ? 'fichier' : 'reglages'} /></span>
+                <span>
+                  <strong>{e.plaque} : {e.quoi}</strong>
+                  <span className={e.passe ? 'rouge' : 'doux'}>
+                    {e.sorte === 'papier'
+                      ? (e.passe ? `Expiré depuis le ${jourFr(e.date)}` : `Expire le ${jourFr(e.date)}`)
+                      : (e.passe ? `En retard, prévu le ${jourFr(e.date)}` : `Prévu le ${jourFr(e.date)}`)}
+                  </span>
+                </span>
+                <Link className="bouton petit" href={`/motos/${e.moto}`} prefetch={false}>Ouvrir</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="rangee">
         <section className="bloc" id="parc">

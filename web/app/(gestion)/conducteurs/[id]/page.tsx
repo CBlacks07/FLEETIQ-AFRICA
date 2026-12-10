@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Action } from '@/composants/action';
 import { Chiffres, Entete, Journal, Plaque, Telephone, Vide } from '@/composants/affichage';
+import { Document, Remboursement, TYPES_INCIDENT } from '@/composants/historique-moto';
 import { Icone } from '@/composants/icone';
 import { RelanceSms } from '@/composants/relance-sms';
 import { Tableau } from '@/composants/tableau';
@@ -30,6 +31,8 @@ export default async function PageConducteur({ params }: { params: Promise<{ id:
   const enCours = c.contrats.find((x) => x.statut === 'actif' || x.statut === 'suspendu');
   const retard = retards.find((r) => r.conducteur.id === id);
   const valides = c.paiements.filter((p) => !p.annule);
+  const aRembourser = c.incidents.filter((i) => i.aRembourser && !i.rembourseLe);
+  const dette = aRembourser.reduce((s, i) => s + (i.montant ?? 0), 0);
 
   return (
     <>
@@ -100,6 +103,34 @@ export default async function PageConducteur({ params }: { params: Promise<{ id:
             { titre: 'Montant', nombre: true, cellule: (p) => p.annule ? <span className="doux"><s>{fcfa(p.montant)}</s> annulé</span> : <strong>{fcfa(p.montant)}</strong> },
           ]} />
         ) : <Vide icone="recu">Aucun paiement pour l’instant.</Vide>}
+      </section>
+
+      <section className="bloc">
+        <div className="bloc-titre">
+          <h2>Accidents et infractions</h2>
+          {dette > 0 && <span className="statut attention">{fcfa(dette)} à rembourser</span>}
+        </div>
+        {c.incidents.length ? (
+          <>
+            <p className="doux">
+              {c.incidents.length} en tout pendant qu’il avait une moto
+              {c.incidents.some((i) => i.montant) && `, ${fcfa(c.incidents.reduce((s, i) => s + (i.montant ?? 0), 0))} de frais et d’amendes`}.
+              {' '}Un incident se note depuis la fiche de la moto.
+            </p>
+            <Tableau lignes={c.incidents} cle={(i) => i.id} colonnes={[
+              { titre: 'Date', cellule: (i) => <span className="insecable">{date(i.date)}</span> },
+              { titre: 'Moto', cellule: (i) => <Plaque id={i.moto} plaque={i.plaque} /> },
+              { titre: 'Quoi', cellule: (i) => <span><strong>{TYPES_INCIDENT[i.type]}</strong><br /><span className="doux petit">{[i.description, i.lieu].filter(Boolean).join(', ')}</span></span> },
+              { titre: 'Montant', nombre: true, cellule: (i) => (i.montant ? fcfa(i.montant) : '') },
+              { titre: 'Qui paie', cellule: (i) => (i.aRembourser ? <Remboursement i={i} /> : <span className="doux">L’entreprise</span>) },
+              { titre: 'Pièce', cellule: (i) => <Document fichier={i.fichier} pdf={i.pdf} /> },
+              { titre: '', cellule: (i) => (i.aRembourser && !i.rembourseLe
+                ? <Action bouton="Remboursé" icone="valide" style="leger" chemin={`incidents/${i.id}/rembourse`} titre="Noter le remboursement ?"
+                    valider="C’est remboursé" fait="Remboursement noté" texte={`${c.nom} vous a rendu ${fcfa(i.montant ?? 0)} pour : ${TYPES_INCIDENT[i.type].toLowerCase()} du ${date(i.date)}.`} />
+                : null) },
+            ]} />
+          </>
+        ) : <Vide icone="valide">Aucun accident ni infraction.</Vide>}
       </section>
 
       {c.contrats.length > 0 && (

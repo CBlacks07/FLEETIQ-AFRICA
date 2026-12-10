@@ -8,7 +8,7 @@ import {
   avecMotos, chargerMotos, chargerReversements, compteInvestisseur, dateRetourInvestissement, somme, synthese,
   type ContratCalcule, type MotoCalculee, type StatutMoto,
 } from './etats.js';
-import { incidentsMoto, papiersMoto } from './historique-moto.js';
+import { echeancesParc, entretiensMoto, incidentsConducteur, incidentsMoto, papiersMoto } from './historique-moto.js';
 import { maximum } from './paiements.js';
 import { texteModele } from './messages.js';
 import { derniersSms, messageRelance } from './relances.js';
@@ -156,6 +156,7 @@ export class VuesGestionnaireController {
         },
         activite: await lireJournal(q, { limite: 10 }),
         historique,
+        echeances: await echeancesParc(q),
       };
     });
   }
@@ -270,6 +271,7 @@ export class VuesGestionnaireController {
         paiements: contrats.flatMap(({ m, x }) => x.paiements.map((p) => ({
           id: p.id, date: p.date, montant: p.montant, mode: p.mode, plaque: m.plaque, moto: m.id, annule: p.annule_le !== null,
         }))).sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 100),
+        incidents: await incidentsConducteur(q, id),
       };
     });
   }
@@ -297,6 +299,7 @@ export class VuesGestionnaireController {
         evenements: await evenements(q, id),
         papiers: await papiersMoto(q, id),
         incidents: await incidentsMoto(q, id),
+        entretiens: await entretiensMoto(q, id),
       };
     });
   }

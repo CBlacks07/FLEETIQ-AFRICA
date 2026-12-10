@@ -34,7 +34,11 @@ export interface Tableau {
   retards: { motos: number; montant: number; penalites: number };
   activite: LigneJournal[];
   historique: Record<'semaines' | 'mois', PeriodeEncaissement[]>;
+  echeances: EcheanceParc[];
 }
+
+// Un papier qui expire ou un entretien à faire, sur une moto
+export interface EcheanceParc { cle: string; moto: string; plaque: string; quoi: string; sorte: 'papier' | 'entretien'; date: string; passe: boolean }
 
 export interface PeriodeEncaissement { debut: string; fin: string; mobile: number; especes: number; attendu: number }
 
@@ -112,6 +116,7 @@ export interface FicheMoto extends MotoAvecInvestisseur {
   evenements: { id: string; type: string; note: string | null; date: string; auteur: string }[];
   papiers: PapierMoto[];
   incidents: IncidentMoto[];
+  entretiens: EntretienMoto[];
 }
 
 export interface PapierMoto {
@@ -140,6 +145,26 @@ export interface IncidentMoto {
   fichier: string | null;
   pdf: boolean | null;
   conducteur: string | null;
+  creeLe: string;
+  auteur: string;
+  // Le montant est à la charge du conducteur, jusqu'à ce qu'il le rembourse
+  aRembourser: boolean;
+  rembourseLe: string | null;
+}
+
+export interface IncidentConducteur extends Omit<IncidentMoto, 'conducteur'> { moto: string; plaque: string }
+
+export interface EntretienMoto {
+  id: string;
+  type: 'vidange' | 'pneus' | 'freins' | 'revision' | 'reparation' | 'autre';
+  date: string;
+  kilometrage: number | null;
+  prestataire: string | null;
+  description: string | null;
+  montant: number | null;
+  prochain: string | null;
+  fichier: string | null;
+  pdf: boolean | null;
   creeLe: string;
   auteur: string;
 }
@@ -497,4 +522,5 @@ export interface FicheConducteur extends Personne {
     finPrevue: string | null; motifFin: string | null;
   }[];
   paiements: { id: string; date: string; montant: number; mode: Mode; plaque: string; moto: string; annule: boolean }[];
+  incidents: IncidentConducteur[];
 }
