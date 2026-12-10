@@ -347,6 +347,18 @@ export interface Notification {
   lu: boolean;
 }
 
+// Un SMS que le gestionnaire peut réécrire
+export interface ModeleMessage {
+  cle: string;
+  nom: string;
+  pour: 'conducteur' | 'investisseur' | 'tous';
+  quand: string;
+  texte: string;
+  defaut: string;
+  variables: { nom: string; sens: string; exemple: string; obligatoire: boolean }[];
+  modifie: { le: string; par: string } | null;
+}
+
 export interface Parametres {
   montantTotal: number;
   montantHebdo: number;

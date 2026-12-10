@@ -940,3 +940,24 @@ dialog.fenetre-recherche { width: min(36rem, calc(100vw - 1.5rem)); align-self: 
   .menu-haut .recherche-ouvrir { display: none; }
 }
 @media (min-width: 48rem) { .barre-gestion { display: none; } }
+
+/* Messages SMS modifiables */
+.modeles { gap: 0; }
+.modeles h2 { margin-bottom: 0.5rem; }
+.modele { display: grid; gap: 0.875rem; padding: 1.25rem 0; border-top: 1px solid var(--ligne); }
+.modele:last-child { padding-bottom: 0; }
+.modele-tete { display: flex; flex-wrap: wrap; align-items: start; gap: 0.5rem 1rem; }
+.modele-tete > div { flex: 1; min-width: 12rem; display: grid; gap: 0.125rem; }
+.modele-tete h3 { font-size: 1rem; }
+.modele-tete p { font-size: 0.875rem; }
+.modele .apercu-sms { max-width: 36rem; }
+.modele-edition { display: grid; gap: 1rem; max-width: 44rem; }
+.modele-mots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 0.5rem 1rem; }
+.modele-mots li { display: flex; align-items: center; gap: 0.625rem; font-size: 0.875rem; color: var(--texte-doux); }
+.modele-mots strong { color: var(--texte); font-weight: 600; }
+.modele-mots button { flex: none; min-height: 2.25rem; padding: 0 0.625rem; border: 1px solid var(--bord); border-radius: 6px; background: var(--papier); cursor: pointer; }
+.modele-mots button:hover { border-color: var(--encre); background: var(--encre-pale); }
+.modele-mots code { font: 600 0.8125rem/1 var(--police); color: var(--encre); }
+.modele-apercu { display: grid; gap: 0.5rem; font-size: 0.875rem; }
+.modele-apercu .attention { color: var(--jaune-texte); font-weight: 600; }
+.modele .actions .pousse { margin-left: auto; }

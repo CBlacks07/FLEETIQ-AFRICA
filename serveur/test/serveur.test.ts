@@ -973,3 +973,31 @@ test('recherche rapide et compteurs du menu', async () => {
   const c = await ok('patron', 'GET', '/compteurs');
   assert.ok(c.retards >= 1 && c.aReverser >= 1);
 });
+
+test('modèles de messages : le gestionnaire réécrit un SMS, les erreurs sont refusées', async () => {
+  const liste = await ok('patron', 'GET', '/modeles-messages');
+  const relance = liste.find((m: { cle: string }) => m.cle === 'relance');
+  assert.equal(relance.texte, relance.defaut);
+  assert.equal(relance.modifie, null);
+  assert.equal((await appeler('agent', 'GET', '/modeles-messages')).statut, 403);
+
+  // Mot inconnu, variable obligatoire retirée, accolade seule : refusés
+  for (const texte of ['Bonjour {prenom}, payez {montant}.', 'Bonjour {nom}, merci de payer vite.', 'Bonjour {nom}, payez {montant} {.']) {
+    assert.equal((await appeler('patron', 'PUT', '/modeles-messages/relance', { texte })).statut, 400, texte);
+  }
+  assert.equal((await appeler('patron', 'PUT', '/modeles-messages/inconnu', { texte: 'Bonjour {nom}.' })).statut, 404);
+
+  // L'apostrophe courbe devient droite, le texte sert tout de suite à l'aperçu des retards
+  await ok('patron', 'PUT', '/modeles-messages/relance', { texte: 'Bonjour {nom}, la moto {plaque} doit {montant} ({detail}). Merci d’appeler.' });
+  const r = (await ok('patron', 'GET', '/retards')).find((x: { plaque: string }) => x.plaque === 'TG-REP1');
+  assert.equal(r.messageRelance, "Bonjour Kodjo Reprise, la moto TG-REP1 doit 75 000 F (3 semaines impayées). Merci d'appeler.");
+  const apres = (await ok('patron', 'GET', '/modeles-messages')).find((m: { cle: string }) => m.cle === 'relance');
+  assert.ok(apres.modifie?.par);
+  assert.equal((await bd.query("SELECT count(*)::int n FROM journal WHERE action = 'modele_message_modifie'")).rows[0].n, 1);
+
+  // Retour au texte de départ
+  await ok('patron', 'DELETE', '/modeles-messages/relance');
+  const retabli = (await ok('patron', 'GET', '/retards')).find((x: { plaque: string }) => x.plaque === 'TG-REP1');
+  assert.match(retabli.messageRelance, /^Fleetiq Africa : bonjour Kodjo Reprise/);
+  assert.equal((await bd.query("SELECT count(*)::int n FROM journal WHERE action = 'modele_message_modifie'")).rows[0].n, 2);
+});

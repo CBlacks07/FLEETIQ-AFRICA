@@ -6,14 +6,17 @@ import { SimulateurContrat } from '@/composants/simulateur-contrat';
 import { Tableau } from '@/composants/tableau';
 import { api } from '@/lib/api';
 import { dateHeure, fcfa, initiales } from '@/lib/format';
-import type { ModeleContrat, Parametres, Personne } from '@/lib/types';
+import type { ModeleContrat, ModeleMessage, Parametres, Personne } from '@/lib/types';
 
 export const metadata = { title: 'Paramètres' };
 
 export default async function PageParametres() {
-  const [p, agents, moi, modele] = await Promise.all([
+  const [p, agents, moi, modele, messages] = await Promise.all([
     api<Parametres>('parametres'), api<(Personne & { actif: boolean })[]>('agents'), api<{ nom: string }>('auth/moi'), api<ModeleContrat>('modele-contrat'),
+    // Un serveur pas encore relancé ne connaît pas les messages : la page s'affiche quand même
+    api<ModeleMessage[]>('modeles-messages').catch(() => null),
   ]);
+  const modifies = messages?.filter((m) => m.modifie).length ?? 0;
   const version = modele.versions[0]!;
   return (
     <>
@@ -50,6 +53,16 @@ export default async function PageParametres() {
         <p>Version {version.version}, {version.auteur ? `modifiée par ${version.auteur} le ${dateHeure(version.date)}` : 'modèle de départ, à faire relire par un juriste'}.</p>
         <p className="doux">Le bouton « Générer le contrat » d’un candidat ou d’un remplacement le remplit avec le dossier, la moto et les montants.</p>
       </section>
+      {messages && (
+        <section className="bloc">
+          <div className="bloc-titre">
+            <h2>Messages SMS</h2>
+            <Link className="bouton" href="/parametres/messages">Modifier les messages</Link>
+          </div>
+          <p>Rappels, pénalités, relances, reçus, contrat soldé, reversements : {messages.length} messages envoyés par l’application.</p>
+          <p className="doux">{modifies ? `${modifies} message${modifies > 1 ? 's' : ''} modifié${modifies > 1 ? 's' : ''} par vous, les autres gardent le texte de départ.` : 'Tous gardent le texte de départ.'}</p>
+        </section>
+      )}
       <section className="bloc">
         <div className="bloc-titre">
           <h2>Reprise des données</h2>

@@ -7,6 +7,7 @@ import { verifierReversement } from 'moteur-tricycles';
 import { z } from 'zod';
 import { Moi, Roles, TOUS, type Session } from './auth.js';
 import { Bd } from './bd.js';
+import { ecrire } from './messages.js';
 import { fcfa, Identifiant, instant, journaliser, montantOuTexte, notifier, notifierGestionnaire, texte, Valider } from './commun.js';
 import { horloge } from './config.js';
 import { chargerMotos, chargerReversements, compteInvestisseur } from './etats.js';
@@ -59,8 +60,9 @@ export class ReversementsController {
       await journaliser(q, s.id, 'reversement_confirme', {
         investisseur: b.investisseur, details: { reversement: r.id, montant: b.montant, mode: b.mode, compte: destination, reference: b.reference },
       });
+      const { rows: [u] } = await q.query('SELECT nom FROM utilisateur WHERE id = $1', [b.investisseur]);
       await notifier(q, b.investisseur, 'Reversement effectué',
-        `${fcfa(b.montant)} vous ont été envoyés (référence ${b.reference}). La preuve est dans l'application.`, { sms: true });
+        await ecrire(q, 'reversement', { montant: fcfa(b.montant), reference: b.reference, nom: u?.nom }), { sms: true });
       return { id: r.id as string, resteAReverser: compte.aReverser - b.montant };
     }));
   }

@@ -4,6 +4,7 @@ import { Bd, type Requeteur } from './bd.js';
 import { fcfa, Identifiant, journaliser, notifier } from './commun.js';
 import { horloge } from './config.js';
 import { chargerMotos, type ContratCalcule } from './etats.js';
+import { MODELES, remplir, texteModele } from './messages.js';
 import { Taches } from './taches.js';
 
 // Relance d'un conducteur en retard par SMS, à la demande du gestionnaire ou d'un agent.
@@ -11,14 +12,12 @@ import { Taches } from './taches.js';
 
 export const NOTE_SMS = 'SMS de relance envoyé';
 
-export function messageRelance(plaque: string, c: ContratCalcule): string {
+export function messageRelance(plaque: string, c: ContratCalcule, modele: string = MODELES.relance.texte): string {
   const { retard, penalitesDues, semainesEnRetard } = c.etat;
   const semaines = semainesEnRetard > 1 ? `${semainesEnRetard} semaines` : semainesEnRetard === 1 ? '1 semaine' : null;
   const detail = [semaines && `${semaines} impayée${semainesEnRetard > 1 ? 's' : ''}`, penalitesDues > 0 && `${fcfa(penalitesDues)} de pénalités`]
     .filter(Boolean).join(' et ');
-  return `Fleetiq Africa : bonjour ${c.conducteur.nom}, le paiement de la moto ${plaque} est en retard. `
-    + `Montant à régler : ${fcfa(retard + penalitesDues)}${detail ? ` (${detail})` : ''}. `
-    + "Payez par YAS ou Flooz depuis l'application, ou appelez-nous en cas de difficulté. Merci.";
+  return remplir(modele, { nom: c.conducteur.nom, plaque, montant: fcfa(retard + penalitesDues), detail });
 }
 
 // La date du dernier SMS de relance de chaque moto
@@ -43,7 +42,7 @@ export class RelancesController {
       if (!moto) throw new NotFoundException('Moto introuvable');
       const c = moto.enCours;
       if (!c || c.etat.retard + c.etat.penalitesDues === 0) throw new ConflictException('Ce conducteur n’est pas en retard');
-      const texte = messageRelance(moto.plaque, c);
+      const texte = messageRelance(moto.plaque, c, await texteModele(q, 'relance'));
       // La clé du jour empêche un deuxième SMS, même si deux personnes cliquent en même temps
       const nouveau = await notifier(q, c.conducteur.id, `Moto ${moto.plaque}`, texte, { sms: true, cle: `relance:${id}:${jour}` });
       if (!nouveau) throw new ConflictException('Un SMS de relance a déjà été envoyé aujourd’hui pour cette moto. Réessayez demain.');

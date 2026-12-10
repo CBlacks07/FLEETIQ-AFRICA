@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { Moi, Roles, type Role, type Session } from './auth.js';
 import { Bd, type Requeteur } from './bd.js';
 import { ajouterEtape } from './candidatures.js';
+import { ecrire } from './messages.js';
 import { fcfa, Identifiant, instant, jour, journaliser, montant, montantOuTexte, notifier, telephone, texte, Valider } from './commun.js';
 import { horloge } from './config.js';
 import { chargerMotos, estEnCours } from './etats.js';
@@ -117,7 +118,7 @@ export async function creerCompte(q: Requeteur, role: Role, p: { nom: string; te
   const { rows: [u] } = await q.query(
     'INSERT INTO utilisateur (nom, telephone, email, role) VALUES ($1, $2, $3, $4) RETURNING id',
     [p.nom, p.telephone, p.email ?? null, role]);
-  await notifier(q, u.id, 'Bienvenue', 'Votre compte est créé. Connectez-vous avec votre numéro de téléphone et un code SMS.', { sms: true });
+  await notifier(q, u.id, 'Bienvenue', await ecrire(q, 'bienvenue', { nom: p.nom }), { sms: true });
   return u.id as string;
 }
 
@@ -372,7 +373,7 @@ export class GestionController {
       moto: d.moto, investisseur: d.investisseur, conducteur: d.conducteur, details: { contrat: c.id, ...p },
     });
     await notifier(q, d.conducteur, 'Contrat actif',
-      `Votre contrat est actif : ${fcfa(p.montantHebdo)} chaque samedi avant 17h, à partir du ${premiere.toISOString().slice(0, 10).split('-').reverse().join('/')}.`,
+      await ecrire(q, 'contrat_actif', { hebdo: fcfa(p.montantHebdo), debut: premiere.toISOString().slice(0, 10).split('-').reverse().join('/') }),
       { sms: true });
     return c.id;
   }

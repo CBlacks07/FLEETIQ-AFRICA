@@ -5,6 +5,7 @@ import { dateFr, fcfa, journaliser, notifier, notifierGestionnaire } from './com
 import { Public } from './auth.js';
 import { config, horloge } from './config.js';
 import { chargerMotos, somme } from './etats.js';
+import { remplir, texteModele } from './messages.js';
 import { Sms } from './sms.js';
 
 const JOUR = 86_400_000;
@@ -54,14 +55,15 @@ export class Taches {
     const heure = maintenant.toISOString().slice(0, 13);
     const dernierDelai = maintenant.getUTCDay() === 0;
     await this.bd.tx(async (q) => {
+      const modele = await texteModele(q, dernierDelai ? 'rappel_dimanche' : 'rappel');
       for (const m of await chargerMotos(q, {}, maintenant)) {
         const c = m.enCours;
         if (!c || c.etat.montantDu === 0) continue;
         const e = c.etat.echeances.find((x) => x.cloture > maintenant);
         // Pas de rappel si la première échéance est encore loin
         if (c.etat.retard + c.etat.penalitesDues === 0 && e && e.date.getTime() - maintenant.getTime() > 2 * JOUR) continue;
-        const limite = dernierDelai ? "aujourd'hui avant 12h pour éviter une pénalité" : 'samedi avant 17h';
-        await notifier(q, c.conducteur.id, 'Rappel de paiement', `Il vous reste ${fcfa(c.etat.montantDu)} à payer, ${limite}.`,
+        await notifier(q, c.conducteur.id, 'Rappel de paiement',
+          remplir(modele, { montant: fcfa(c.etat.montantDu), nom: c.conducteur.nom, plaque: m.plaque }),
           { sms: true, cle: `rappel:${c.id}:${heure}` });
       }
     });
@@ -72,13 +74,16 @@ export class Taches {
   async cloturer() {
     const maintenant = horloge.maintenant();
     await this.bd.tx(async (q) => {
+      const modele = await texteModele(q, 'penalite');
       for (const m of await chargerMotos(q, {}, maintenant)) {
         const c = m.enCours;
         if (!c) continue;
         for (const p of c.etat.penalites) {
           if (p.statut === 'annulee' || maintenant.getTime() - p.date.getTime() > 7 * JOUR) continue;
           const nouvelle = await notifier(q, c.conducteur.id, 'Pénalité de retard',
-            `La semaine ${p.echeance} n'a pas été payée à temps : pénalité de ${fcfa(p.montant)}. Total à payer : ${fcfa(c.etat.retard + c.etat.penalitesDues)}.`,
+            remplir(modele, {
+              semaine: p.echeance, penalite: fcfa(p.montant), total: fcfa(c.etat.retard + c.etat.penalitesDues), nom: c.conducteur.nom, plaque: m.plaque,
+            }),
             { sms: true, cle: `penalite:${c.id}:${p.echeance}` });
           if (!nouvelle) continue;
           await notifier(q, m.investisseur.id, 'Retard de paiement', `Moto ${m.plaque} : la semaine ${p.echeance} n'a pas été payée à temps.`);

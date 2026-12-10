@@ -13,6 +13,7 @@ import { dateFr, fcfa, Identifiant, instant, journaliser, montant, montantOuText
 import { config, horloge } from './config.js';
 import { chargerMotos, estEnCours, type ContratCalcule, type Mode, type MotoCalculee } from './etats.js';
 import { avecFichier, UN_FICHIER } from './fichiers.js';
+import { ecrire } from './messages.js';
 
 const NOM_MODE: Record<Mode, string> = { yas: 'YAS', flooz: 'Flooz', especes: 'espèces' };
 const JOUR = 86_400_000;
@@ -51,7 +52,7 @@ export async function actualiser(q: Requeteur, motoId: string, auteur: string | 
     if (estEnCours(c.statut) && c.etat.solde) {
       await q.query("UPDATE contrat SET statut = 'solde' WHERE id = $1", [c.id]);
       await journaliser(q, auteur, 'contrat_solde', trace);
-      await notifier(q, c.conducteur.id, 'Contrat soldé', `Félicitations ! Vous avez tout payé : la moto ${moto.plaque} est à vous.`, { sms: true });
+      await notifier(q, c.conducteur.id, 'Contrat soldé', await ecrire(q, 'contrat_solde', { plaque: moto.plaque, nom: c.conducteur.nom }), { sms: true });
       await notifier(q, moto.investisseur.id, 'Contrat soldé', `Le contrat de la moto ${moto.plaque} est entièrement payé.`);
       const reste = c.etat.surplus > 0 ? ` Surplus à rendre au conducteur : ${fcfa(c.etat.surplus)}.` : '';
       await notifierGestionnaire(q, 'Contrat soldé', `${moto.plaque}, ${c.conducteur.nom}.${reste}`);
@@ -203,7 +204,10 @@ export class Paiements {
       r.surplus && `surplus ${fcfa(r.surplus)}`,
     ].filter(Boolean).join(', ');
     await notifier(q, contrat.conducteur.id, 'Reçu de paiement',
-      `Reçu ${fcfa(p.montant)} (${NOM_MODE[p.mode]}) le ${dateFr(p.date)} : ${detail}. Reste à payer : ${fcfa(contrat.etat.resteAPayer)}.`,
+      await ecrire(q, 'recu', {
+        montant: fcfa(p.montant), mode: NOM_MODE[p.mode], date: dateFr(p.date), detail, reste: fcfa(contrat.etat.resteAPayer),
+        nom: contrat.conducteur.nom, plaque: moto.plaque,
+      }),
       { sms: true, cle: `recu:${paiementId}` });
     await notifier(q, moto.investisseur.id, 'Paiement reçu',
       `Moto ${moto.plaque} : ${fcfa(p.montant)} versés par ${contrat.conducteur.nom} (${NOM_MODE[p.mode]}).`);

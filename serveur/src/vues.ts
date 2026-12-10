@@ -10,6 +10,7 @@ import {
 } from './etats.js';
 import { incidentsMoto, papiersMoto } from './historique-moto.js';
 import { maximum } from './paiements.js';
+import { texteModele } from './messages.js';
 import { derniersSms, messageRelance } from './relances.js';
 import { calculerReleve, dessinerReleve, periodes } from './releves.js';
 
@@ -333,6 +334,7 @@ export class VuesEquipeController {
       const { rows } = await q.query("SELECT moto, max(date) AS date FROM evenement_moto WHERE type = 'relance' GROUP BY moto");
       const relances = new Map(rows.map((r) => [r.moto, r.date]));
       const sms = await derniersSms(q);
+      const modele = await texteModele(q, 'relance');
       return motos
         .filter((m) => m.enCours && m.enCours.etat.retard + m.enCours.etat.penalitesDues > 0)
         .map((m) => {
@@ -344,7 +346,7 @@ export class VuesEquipeController {
             depuis: c.etat.echeances.find((e) => e.statut === 'impayee' || e.statut === 'partielle')?.date ?? null,
             derniereRelance: relances.get(m.id) ?? null,
             dernierSms: sms.get(m.id) ?? null,
-            messageRelance: messageRelance(m.plaque, c),
+            messageRelance: messageRelance(m.plaque, c, modele),
             moteurCoupe: c.statut === 'suspendu',
             ...(s.role === 'gestionnaire' && { investisseur: m.investisseur }),
           };
