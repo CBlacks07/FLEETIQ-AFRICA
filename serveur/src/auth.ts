@@ -39,6 +39,8 @@ export const Moi = createParamDecorator(
 const deriver = promisify(scrypt) as (m: string, sel: Buffer, taille: number) => Promise<Buffer>;
 export const hacher = (v: string) => createHash('sha256').update(v).digest('hex');
 const ESSAIS_MAX = 5;
+// Conducteurs et investisseurs : 2 appareils connectés à la fois au plus
+const SESSIONS_MAX = 2;
 // L'heure comme au Togo (UTC), par exemple 22h26
 const heure = (d: Date) => d.toISOString().slice(11, 16).replace(':', 'h');
 
@@ -154,7 +156,15 @@ export class Auth {
 
   async ouvrirSession(q: Requeteur, id: string, appareil: string | null = null): Promise<string> {
     const jeton = randomBytes(32).toString('base64url');
+    // Une seule session par appareil : la nouvelle remplace celle qui traînait sur ce téléphone
+    if (appareil) await q.query('DELETE FROM session WHERE appareil = $1', [appareil]);
     await q.query('INSERT INTO session (jeton_hash, utilisateur, appareil) VALUES ($1, $2, $3)', [hacher(jeton), id, appareil]);
+    // Au-delà, la session restée le plus longtemps sans servir est fermée. Le téléphone reste reconnu :
+    // son empreinte ou son code suffira pour revenir
+    await q.query(
+      `DELETE FROM session WHERE utilisateur = $1
+         AND (SELECT role FROM utilisateur WHERE id = $1) IN ('conducteur', 'investisseur')
+         AND jeton_hash NOT IN (SELECT jeton_hash FROM session WHERE utilisateur = $1 ORDER BY vu_le DESC LIMIT $2)`, [id, SESSIONS_MAX]);
     return jeton;
   }
 
@@ -307,11 +317,15 @@ export class Auth {
     });
   }
 
-  // Se déconnecter, c'est aussi oublier ce téléphone : la prochaine fois, il faudra un code SMS
-  async deconnecter(s: Session) {
+  // Le téléphone reste reconnu : la prochaine fois, l'empreinte ou le code suffit.
+  // « Oublier ce téléphone » (prêté, partagé) le retire : il faudra un code SMS
+  async deconnecter(s: Session, oublier = false) {
     await this.bd.tx(async (q) => {
       await q.query('DELETE FROM session WHERE jeton_hash = $1', [s.jetonHash]);
-      if (s.appareil) await q.query('UPDATE appareil SET retire_le = now() WHERE id = $1 AND retire_le IS NULL', [s.appareil]);
+      if (oublier && s.appareil) {
+        const r = await q.query('UPDATE appareil SET retire_le = now() WHERE id = $1 AND retire_le IS NULL RETURNING nom', [s.appareil]);
+        if (r.rowCount) await journaliser(q, s.id, 'appareil_retire', { details: { appareil: r.rows[0].nom, par: 'deconnexion' } });
+      }
     });
   }
 }
@@ -389,7 +403,7 @@ export class AuthController {
   }
 
   @Roles(...TOUS) @SansMotDePasse() @Post('deconnexion') @HttpCode(204)
-  async deconnexion(@Moi() s: Session) {
-    await this.auth.deconnecter(s);
+  async deconnexion(@Moi() s: Session, @Body() b?: { oublier?: unknown }) {
+    await this.auth.deconnecter(s, b?.oublier === true);
   }
 }

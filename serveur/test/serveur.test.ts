@@ -602,6 +602,15 @@ test('gestionnaire : il faut le mot de passe et le code', async () => {
   assert.equal((await appeler(null, 'POST', '/auth/connexion', { telephone, motDePasse: MOT_DE_PASSE, code })).statut, 401, 'code déjà utilisé');
 });
 
+test('conducteurs et investisseurs : 2 sessions au plus, la plus ancienne est fermée', async () => {
+  await connecter('inv1b', '90000001');
+  await connecter('inv1c', '90000001');
+  assert.equal((await appeler('inv1', 'GET', '/auth/moi')).statut, 401, 'la 3e ferme celle qui a servi il y a le plus longtemps');
+  assert.equal((await appeler('inv1b', 'GET', '/auth/moi')).statut, 200);
+  assert.equal((await appeler('inv1c', 'GET', '/auth/moi')).statut, 200);
+  jetons.inv1 = jetons.inv1c!;
+});
+
 test('changer de mot de passe demande l’ancien', async () => {
   const nouveau = 'un autre mot de passe';
   assert.equal((await appeler('patron', 'POST', '/auth/mot-de-passe', { motDePasse: nouveau })).statut, 400);
@@ -699,7 +708,7 @@ test('investisseur : identité vérifiée, plusieurs comptes, changement de comp
   assert.equal((await appeler('patron', 'PATCH', `/investisseurs/${id}/comptes`, { ...change, motif: 'Encore' })).statut, 400, 'rien n’a changé');
 });
 
-test('appareil de confiance : code ou empreinte sans SMS, puis SMS après 60 jours, 5 essais ou déconnexion', async () => {
+test('appareil de confiance : code ou empreinte sans SMS, puis SMS après 60 jours, 5 essais ou « oublier ce téléphone »', async () => {
   const ANDROID = 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36';
   // Une connexion par code SMS, comme sur un nouveau téléphone
   async function parSms(qui: string, tel: string, appareil?: string) {
@@ -787,10 +796,18 @@ test('appareil de confiance : code ou empreinte sans SMS, puis SMS après 60 jou
   const sansMdp = await ouvrir({ appareil: g.appareil, code: '470915' });
   assert.equal(sansMdp.statut, 401, 'il manque le mot de passe');
   assert.equal(sansMdp.corps.message, 'Mot de passe incorrect. Encore 4 essais avant le blocage.');
-  assert.ok((await ok(null, 'POST', '/auth/deverrouiller', { appareil: g.appareil, code: '470915', motDePasse: MDP })).jeton);
+  const rouvert = await ok(null, 'POST', '/auth/deverrouiller', { appareil: g.appareil, code: '470915', motDePasse: MDP });
+  assert.ok(rouvert.jeton);
+  // Une seule session par appareil : l'ancienne est fermée
+  assert.equal((await appeler('g2', 'GET', '/auth/moi')).statut, 401);
+  jetons.g2 = rouvert.jeton;
 
-  // Se déconnecter oublie le téléphone
+  // Se déconnecter garde le téléphone : la fois suivante, le code suffit (avec le mot de passe)
   await ok('g2', 'POST', '/auth/deconnexion');
+  assert.equal((await infos(g.appareil)).corps.code, true);
+  jetons.g2 = (await ok(null, 'POST', '/auth/deverrouiller', { appareil: g.appareil, code: '470915', motDePasse: MDP })).jeton;
+  // « Oublier ce téléphone » : il faudra un code SMS
+  await ok('g2', 'POST', '/auth/deconnexion', { oublier: true });
   assert.equal((await infos(g.appareil)).statut, 404);
 
   // Téléphone perdu : le gestionnaire retire tous les appareils de l'investisseur

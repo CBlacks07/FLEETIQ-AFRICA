@@ -1,5 +1,6 @@
-export async function quitter() {
-  await fetch('/api/connexion', { method: 'DELETE' });
+// Le téléphone reste reconnu, sauf si on demande à l'oublier
+export async function quitter(oublier = false) {
+  await fetch(`/api/connexion${oublier ? '?oublier=1' : ''}`, { method: 'DELETE' });
   window.location.assign('/connexion');
 }
 
