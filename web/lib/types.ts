@@ -246,7 +246,7 @@ export interface FicheInvestisseur extends Personne, ComptesReversement {
 export interface AReverser extends Personne, ComptesReversement {
   frequence: Frequence;
   total: number;
-  detail: { moto: string; plaque: string; conducteur: string | null; echeance: number; depuis: string; montant: number; jours: number }[];
+  detail: { moto: string; plaque: string; conducteur: { id: string; nom: string } | null; echeance: number; depuis: string; montant: number; jours: number }[];
 }
 
 export type StatutCandidature = 'brouillon' | 'envoyee' | 'en_examen' | 'complement' | 'acceptee' | 'a_signer' | 'active' | 'refusee';
@@ -458,4 +458,31 @@ export interface ContratGenere {
   premiereEcheance: string;
   // Déjà rattaché à un contrat signé
   signe: boolean;
+}
+
+export interface FicheConducteur extends Personne {
+  actif: boolean;
+  adresse: string | null;
+  yas: string | null;
+  flooz: string | null;
+  permis: string | null;
+  pieceIdentite: string | null;
+  pieceType: 'cni' | 'passeport' | 'electeur' | 'sejour' | null;
+  pieceExpire: string | null;
+  dateNaissance: string | null;
+  lieuNaissance: string | null;
+  experience: 'aucune' | 'moins_1' | '1_a_3' | 'plus_3' | null;
+  garantNom: string | null;
+  garantTelephone: string | null;
+  garantLien: string | null;
+  garantAdresse: string | null;
+  especesAutorisees: boolean;
+  especesMotif: string | null;
+  candidature: string | null;
+  contrats: {
+    id: string; moto: string; plaque: string; statut: Contrat['statut']; debut: string; montantHebdo: number; totalPaye: number;
+    resteAPayer: number; semainesPayees: number; semainesEnRetard: number; retard: number; penalitesDues: number;
+    finPrevue: string | null; motifFin: string | null;
+  }[];
+  paiements: { id: string; date: string; montant: number; mode: Mode; plaque: string; moto: string; annule: boolean }[];
 }

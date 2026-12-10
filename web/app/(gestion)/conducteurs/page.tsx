@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Action } from '@/composants/action';
-import { Entete, Telephone, Vide } from '@/composants/affichage';
+import { Entete, LienConducteur, Telephone, Vide } from '@/composants/affichage';
 import { Icone } from '@/composants/icone';
 import { Tableau } from '@/composants/tableau';
 import { api } from '@/lib/api';
@@ -50,7 +50,7 @@ export default async function Conducteurs({ searchParams }: { searchParams: Prom
       <section className="bloc">
         {liste.length ? (
           <Tableau lignes={liste} cle={(c) => c.id} colonnes={[
-            { titre: 'Nom', cellule: (c) => <span className="moto-ligne"><span className="initiales" aria-hidden>{initiales(c.nom)}</span><span>{c.nom}<br /><Telephone numero={c.telephone} />{!c.actif && <><br /><span className="statut neutre">Compte désactivé</span></>}</span></span> },
+            { titre: 'Nom', cellule: (c) => <span className="moto-ligne"><span className="initiales" aria-hidden>{initiales(c.nom)}</span><span><LienConducteur c={c} /><br /><Telephone numero={c.telephone} />{!c.actif && <><br /><span className="statut neutre">Compte désactivé</span></>}</span></span> },
             { titre: 'Moto', cellule: (c) => c.plaque ? <span className="plaque">{c.plaque}</span> : <span className="doux">Aucune</span> },
             { titre: 'Garant', cellule: (c) => <span>{c.garantNom ?? <span className="doux">Non renseigné</span>}{c.garantTelephone && <><br /><Telephone numero={c.garantTelephone} /></>}</span> },
             { titre: 'Paiement', cellule: (c) => c.especesAutorisees ? 'Espèces ou mobile money' : 'Mobile money' },

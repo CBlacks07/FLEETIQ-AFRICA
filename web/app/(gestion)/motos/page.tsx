@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { AjouterMoto } from '@/composants/actions-rapides';
-import { Entete, MotoAvecPhoto, Progression, StatutDeMoto, STATUTS_MOTO, Vide } from '@/composants/affichage';
+import { Entete, LienConducteur, MotoAvecPhoto, Progression, StatutDeMoto, STATUTS_MOTO, Vide } from '@/composants/affichage';
 import { Icone } from '@/composants/icone';
 import { Tableau } from '@/composants/tableau';
 import { api } from '@/lib/api';
@@ -39,7 +39,7 @@ export default async function Motos({ searchParams }: { searchParams: Promise<{ 
           <Tableau lignes={motos} cle={(m) => m.id} colonnes={[
             { titre: 'Moto', cellule: (m) => <MotoAvecPhoto moto={m} /> },
             { titre: 'État', cellule: (m) => <StatutDeMoto statut={m.statut} /> },
-            { titre: 'Conducteur', cellule: (m) => m.conducteur?.nom ?? <span className="doux">Aucun</span> },
+            { titre: 'Conducteur', cellule: (m) => m.conducteur ? <LienConducteur c={m.conducteur} /> : <span className="doux">Aucun</span> },
             { titre: 'Investisseur', cellule: (m) => <Link prefetch={false} href={`/investisseurs/${m.investisseur.id}`}>{m.investisseur.nom}</Link> },
             { titre: 'Semaines payées', cellule: (m) => <Progression moto={m} /> },
             { titre: 'Reste à payer', nombre: true, cellule: (m) => fcfa(m.resteAPayer) },

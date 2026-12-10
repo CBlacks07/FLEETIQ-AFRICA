@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Action } from '@/composants/action';
-import { Chiffres, Entete, Plaque, Telephone, Vide } from '@/composants/affichage';
+import { Chiffres, Entete, LienConducteur, Plaque, Telephone, Vide } from '@/composants/affichage';
 import { Icone } from '@/composants/icone';
 import { RelanceSms, dernierSms } from '@/composants/relance-sms';
 import { Tableau } from '@/composants/tableau';
@@ -44,7 +44,7 @@ export default async function Retards() {
       </section>
       <section className="bloc">
         <Tableau lignes={retards} cle={(r) => r.contrat} colonnes={[
-          { titre: 'Conducteur', cellule: (r) => <span className="insecable">{r.conducteur.nom}<br /><Telephone numero={r.conducteur.telephone} /></span> },
+          { titre: 'Conducteur', cellule: (r) => <span className="insecable"><LienConducteur c={r.conducteur} /><br /><Telephone numero={r.conducteur.telephone} /></span> },
           { titre: 'Moto', cellule: (r) => <span><Plaque id={r.moto} plaque={r.plaque} />{r.moteurCoupe && <><br /><span className="statut attention">Moteur coupé</span></>}</span> },
           { titre: 'Investisseur', cellule: (r) => <Link prefetch={false} href={`/investisseurs/${r.investisseur.id}`}>{r.investisseur.nom}</Link> },
           { titre: 'En retard depuis', cellule: (r) => <span>{r.depuis ? date(r.depuis) : 'Pénalité seule'}<br /><span className="doux petit">{r.derniereRelance ? `Relancé le ${date(r.derniereRelance)}` : 'Jamais relancé'}{dernierSms(r, date) && <><br />{dernierSms(r, date)}</>}</span></span> },

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Entete, Plaque, Vide } from '@/composants/affichage';
+import { Entete, LienConducteur, Plaque, Vide } from '@/composants/affichage';
 import { AlertesComptes, compteLisible } from '@/composants/comptes';
 import { Reverser } from '@/composants/reverser';
 import { Tableau } from '@/composants/tableau';
@@ -35,7 +35,7 @@ export default async function PageAReverser() {
             <summary>Voir le détail ({i.detail.length})</summary>
             <Tableau lignes={i.detail} cle={(_, n) => n} colonnes={[
               { titre: 'Moto', cellule: (d) => <Plaque id={d.moto} plaque={d.plaque} /> },
-              { titre: 'Conducteur', cellule: (d) => d.conducteur ?? <span className="doux">Inconnu</span> },
+              { titre: 'Conducteur', cellule: (d) => d.conducteur ? <LienConducteur c={d.conducteur} /> : <span className="doux">Inconnu</span> },
               { titre: 'Semaine', cellule: (d) => d.echeance },
               { titre: 'Payée le', cellule: (d) => date(d.depuis) },
               { titre: 'Attente', cellule: (d) => <span className={d.jours > 7 ? 'rouge' : undefined}>{d.jours ? `${d.jours} jour${d.jours > 1 ? 's' : ''}` : 'Aujourd’hui'}</span> },

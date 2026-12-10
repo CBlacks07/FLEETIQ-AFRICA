@@ -182,7 +182,8 @@ export class VuesGestionnaireController {
       const conducteur = (moto: string, echeance: number, depuis: Date) => {
         const m = parId.get(moto);
         const c = m?.contrats.find((x) => x.etat.parts.some((p) => p.echeance === echeance && p.date.getTime() === depuis.getTime()));
-        return (c ?? m?.enCours)?.conducteur.nom ?? null;
+        const qui = (c ?? m?.enCours)?.conducteur;
+        return qui ? { id: qui.id, nom: qui.nom } : null;
       };
       return rows
         .map((i) => {
@@ -240,6 +241,35 @@ export class VuesGestionnaireController {
       const motos = await chargerMotos(q, { investisseur: id }, horloge.maintenant());
       const reversements = await chargerReversements(q, id);
       return { ...i, compte: compteInvestisseur(motos, reversements), motos: motos.map(resumeMoto), reversements };
+    });
+  }
+
+  // Fiche conducteur : identité, garant, contrats (en cours et passés) et paiements
+  @Get('conducteurs/:id')
+  conducteur(@Param('id', Identifiant) id: string) {
+    return this.bd.lire(async (q) => {
+      const { rows: [c] } = await q.query(
+        `SELECT u.id, u.nom, u.telephone, u.actif, d.adresse, d.yas, d.flooz, d.permis, d.piece_identite AS "pieceIdentite",
+                d.piece_type AS "pieceType", d.piece_expire AS "pieceExpire", d.date_naissance AS "dateNaissance",
+                d.lieu_naissance AS "lieuNaissance", d.experience, d.garant_nom AS "garantNom", d.garant_telephone AS "garantTelephone",
+                d.garant_lien AS "garantLien", d.garant_adresse AS "garantAdresse", d.especes_autorisees AS "especesAutorisees",
+                d.especes_motif AS "especesMotif", k.statut AS candidature
+         FROM conducteur d JOIN utilisateur u ON u.id = d.id LEFT JOIN candidature k ON k.conducteur = d.id WHERE d.id = $1`, [id]);
+      if (!c) throw new NotFoundException('Conducteur introuvable');
+      const motos = (await chargerMotos(q, {}, horloge.maintenant())).filter((m) => m.contrats.some((x) => x.conducteur.id === id));
+      const contrats = motos.flatMap((m) => m.contrats.filter((x) => x.conducteur.id === id).map((x) => ({ m, x })));
+      return {
+        ...c,
+        contrats: contrats.map(({ m, x }) => ({
+          id: x.id, moto: m.id, plaque: m.plaque, statut: x.statut, debut: x.parametres.debut, montantHebdo: x.parametres.montantHebdo,
+          totalPaye: x.etat.totalPaye, resteAPayer: x.etat.resteAPayer, semainesPayees: x.etat.semainesPayees,
+          semainesEnRetard: x.etat.semainesEnRetard, retard: x.etat.retard, penalitesDues: x.etat.penalitesDues,
+          finPrevue: x.etat.finPrevue, motifFin: x.motifFin,
+        })).sort((a, b) => Number(b.statut === 'actif' || b.statut === 'suspendu') - Number(a.statut === 'actif' || a.statut === 'suspendu')),
+        paiements: contrats.flatMap(({ m, x }) => x.paiements.map((p) => ({
+          id: p.id, date: p.date, montant: p.montant, mode: p.mode, plaque: m.plaque, moto: m.id, annule: p.annule_le !== null,
+        }))).sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 100),
+      };
     });
   }
 

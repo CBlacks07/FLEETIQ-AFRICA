@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Action, type Champ } from '@/composants/action';
-import { ACTIONS, Carnet, Chiffres, ContratsGeneres, Entete, Pastille, StatutDeMoto, Telephone, Vide } from '@/composants/affichage';
+import { ACTIONS, Carnet, Chiffres, ContratsGeneres, Entete, LienConducteur, Pastille, StatutDeMoto, Telephone, Vide } from '@/composants/affichage';
 import { Galerie } from '@/composants/galerie';
 import { IncidentsMoto, PapiersMoto } from '@/composants/historique-moto';
 import { Tableau } from '@/composants/tableau';
@@ -110,7 +110,7 @@ export default async function PageMoto({ params }: { params: Promise<{ id: strin
           <div className="bloc-titre">
             <span className="actions">
               <StatutDeMoto statut={moto.statut} />
-              {enCours && <span>{enCours.conducteur.nom}, <Telephone numero={enCours.conducteur.telephone} /></span>}
+              {enCours && <span><LienConducteur c={enCours.conducteur} />, <Telephone numero={enCours.conducteur.telephone} /></span>}
             </span>
             {moto.finPrevue && moto.statut !== 'cedee' && (
               <span className="doux">Fin prévue le {date(moto.finPrevue)}, <span className={moto.semainesEnRetard > 0 ? 'rouge' : moto.semainesDAvance > 0 ? 'vert' : undefined}>{rythme(moto.semainesEnRetard, moto.semainesDAvance)}</span></span>
@@ -176,7 +176,7 @@ export default async function PageMoto({ params }: { params: Promise<{ id: strin
           {anciens.map((c) => (
             <section className="bloc" key={c.id}>
               <div className="bloc-titre">
-                <h2>Ancien contrat, {c.conducteur.nom}</h2>
+                <h2>Ancien contrat, <LienConducteur c={c.conducteur} /></h2>
                 <span className="statut neutre">{FINS[c.statut]}</span>
               </div>
               <p className="doux">
@@ -250,6 +250,7 @@ export default async function PageMoto({ params }: { params: Promise<{ id: strin
         <section className="bloc">
           <div className="bloc-titre">
             <h2>Événements</h2>
+            <Link className="pousse" href={`/journal?moto=${id}`} prefetch={false}>Tout l’historique</Link>
             <Action bouton="Noter une relance" style="leger" valider="Enregistrer" fait="Relance notée" chemin={`motos/${id}/evenements`} fixe={{ type: 'relance' }}
               texte="Un accident, une infraction ou une panne se notent plus haut, dans « Accidents et infractions »."
               champs={[{ nom: 'note', label: 'Note', type: 'texte' }]} />

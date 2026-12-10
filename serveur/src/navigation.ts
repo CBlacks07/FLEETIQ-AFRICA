@@ -57,7 +57,7 @@ export class NavigationController {
         }
         return {
           type: 'conducteur', titre: p.nom, detail: p.plaque ? `Conducteur de ${p.plaque}, ${lisible(p.telephone)}` : `Conducteur sans moto, ${lisible(p.telephone)}`,
-          lien: p.moto ? `/motos/${p.moto}` : `/conducteurs?q=${encodeURIComponent(p.nom)}`,
+          lien: `/conducteurs/${p.id}`,
         };
       }),
     ];

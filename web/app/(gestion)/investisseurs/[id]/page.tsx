@@ -1,5 +1,6 @@
+import Link from 'next/link';
 import { Action } from '@/composants/action';
-import { Chiffres, Entete, Journal, MotoAvecPhoto, Progression, StatutDeMoto, Telephone, Vide } from '@/composants/affichage';
+import { Chiffres, Entete, Journal, LienConducteur, MotoAvecPhoto, Progression, StatutDeMoto, Telephone, Vide } from '@/composants/affichage';
 import { AlertesComptes, ListeComptes } from '@/composants/comptes';
 import { Icone } from '@/composants/icone';
 import { Reverser } from '@/composants/reverser';
@@ -46,7 +47,7 @@ export default async function PageInvestisseur({ params }: { params: Promise<{ i
           <Tableau lignes={i.motos} cle={(m) => m.id} colonnes={[
             { titre: 'Moto', cellule: (m) => <MotoAvecPhoto moto={m} /> },
             { titre: 'État', cellule: (m) => <StatutDeMoto statut={m.statut} /> },
-            { titre: 'Conducteur', cellule: (m) => m.conducteur?.nom ?? <span className="doux">Aucun</span> },
+            { titre: 'Conducteur', cellule: (m) => m.conducteur ? <LienConducteur c={m.conducteur} /> : <span className="doux">Aucun</span> },
             { titre: 'Semaines payées', cellule: (m) => <Progression moto={m} /> },
             { titre: 'Part gagnée', nombre: true, cellule: (m) => fcfa(m.partAcquise) },
             { titre: 'Retard', nombre: true, cellule: (m) => m.retard ? <strong className="rouge">{fcfa(m.retard)}</strong> : <span className="doux">Aucun</span> },
@@ -80,7 +81,10 @@ export default async function PageInvestisseur({ params }: { params: Promise<{ i
           ]} />
         ) : <Vide icone="reverser">Aucun reversement pour l’instant.</Vide>}
       </section>
-      <section className="bloc"><h2>Activité</h2><Journal lignes={activite} /></section>
+      <section className="bloc">
+        <div className="bloc-titre"><h2>Activité</h2><Link href={`/journal?investisseur=${id}`} prefetch={false}>Tout voir dans le journal</Link></div>
+        <Journal lignes={activite} />
+      </section>
     </>
   );
 }

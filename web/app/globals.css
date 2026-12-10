@@ -93,6 +93,8 @@ img { display: block; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .bloc { background: var(--papier); border: 1px solid transparent; box-shadow: var(--relief); border-radius: 10px; padding: 1.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.125rem; align-content: start; min-width: 0; }
 .bloc-titre { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; justify-content: space-between; align-items: center; }
+.bloc-titre .pousse { margin-left: auto; font-weight: 600; text-decoration: none; }
+.bloc-titre .pousse:hover { text-decoration: underline; }
 .colonnes { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; align-items: start; }
 .pile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; min-width: 0; }
 .doux { color: var(--texte-doux); }

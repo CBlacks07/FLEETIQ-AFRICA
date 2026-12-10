@@ -37,6 +37,11 @@ export function StatutDeMoto({ statut }: { statut: StatutMoto }) {
   return <span className={`statut ${COULEURS[statut]}`}>{STATUTS_MOTO[statut]}</span>;
 }
 
+// Le nom d'un conducteur mène à sa fiche
+export function LienConducteur({ c }: { c: { id: string; nom: string } }) {
+  return <Link prefetch={false} href={`/conducteurs/${c.id}`}>{c.nom}</Link>;
+}
+
 export function Plaque({ id, plaque }: { id: string; plaque: string }) {
   return <Link className="plaque" prefetch={false} href={`/motos/${id}`}>{plaque}</Link>;
 }

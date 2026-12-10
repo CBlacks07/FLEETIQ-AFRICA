@@ -1,0 +1,124 @@
+import Link from 'next/link';
+import { Action } from '@/composants/action';
+import { Chiffres, Entete, Journal, Plaque, Telephone, Vide } from '@/composants/affichage';
+import { Icone } from '@/composants/icone';
+import { RelanceSms } from '@/composants/relance-sms';
+import { Tableau } from '@/composants/tableau';
+import { api } from '@/lib/api';
+import { EXPERIENCES } from '@/lib/candidature';
+import { date, fcfa, MODES, PIECES_IDENTITE } from '@/lib/format';
+import type { FicheConducteur, LigneJournal, Retard } from '@/lib/types';
+
+export const metadata = { title: 'Fiche conducteur' };
+
+const STATUTS: Record<FicheConducteur['contrats'][number]['statut'], [string, string]> = {
+  actif: ['En cours', 'bon'], suspendu: ['Suspendu, moteur coupé', 'attention'], solde: ['Soldé, moto cédée', ''],
+  remplace: ['Remplacé', 'neutre'], resilie: ['Résilié', 'neutre'],
+};
+
+// Une ligne « titre : valeur », seulement si la valeur est connue
+const Info = ({ titre, children }: { titre: string; children: React.ReactNode }) =>
+  children ? <div><dt>{titre}</dt><dd>{children}</dd></div> : null;
+
+export default async function PageConducteur({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const [c, activite, retards] = await Promise.all([
+    api<FicheConducteur>(`conducteurs/${id}`),
+    api<LigneJournal[]>(`journal?conducteur=${encodeURIComponent(id)}&limite=15`),
+    api<Retard[]>('retards'),
+  ]);
+  const enCours = c.contrats.find((x) => x.statut === 'actif' || x.statut === 'suspendu');
+  const retard = retards.find((r) => r.conducteur.id === id);
+  const valides = c.paiements.filter((p) => !p.annule);
+
+  return (
+    <>
+      <Entete titre={c.nom} retour={['/conducteurs', 'Tous les conducteurs']}
+        texte={<><Telephone numero={c.telephone} />{c.adresse && `, ${c.adresse}`}. {c.especesAutorisees ? 'Peut payer en espèces.' : 'Paie en mobile money.'}</>}>
+        <a className="bouton" href={`tel:${c.telephone}`}><Icone nom="appeler" />Appeler</a>
+        {retard && <RelanceSms r={retard} />}
+        {c.candidature && <Link className="bouton" href={`/candidatures/${id}`} prefetch={false}><Icone nom="fichier" />Son dossier</Link>}
+        {c.especesAutorisees
+          ? <Action bouton="Interdire les espèces" titre="Interdire les espèces ?" valider="Interdire les espèces" fait="Espèces interdites" style="leger" methode="PATCH" chemin={`conducteurs/${id}/especes`} fixe={{ autorisees: false }} texte={`${c.nom} devra payer en mobile money.`} />
+          : <Action bouton="Autoriser les espèces" fait="Espèces autorisées" style="leger" methode="PATCH" chemin={`conducteurs/${id}/especes`} fixe={{ autorisees: true }}
+              texte={`${c.nom} pourra payer en espèces, auprès de vous ou d’un agent.`} champs={[{ nom: 'motif', label: 'Motif', type: 'texte', aide: 'Par exemple : pas de smartphone.' }]} />}
+        <Action bouton="Téléphone perdu" icone="cadenas" style="leger" chemin={`utilisateurs/${id}/appareils/retirer`} titre={`Retirer les appareils de ${c.nom} ?`}
+          valider="Retirer ses appareils" fait="Appareils retirés" texte="Ses téléphones ne s’ouvriront plus avec l’empreinte ou le code : il devra se reconnecter avec un code SMS sur son numéro." />
+      </Entete>
+
+      {!c.actif && <p className="confiance attention"><Icone nom="cadenas" /><span>Ce compte est désactivé : {c.nom} ne peut plus se connecter.</span></p>}
+
+      {enCours ? (
+        <section className="semaine">
+          <div>
+            <h2>Moto <Plaque id={enCours.moto} plaque={enCours.plaque} /></h2>
+            <p className="du">{enCours.retard + enCours.penalitesDues > 0 ? `${fcfa(enCours.retard + enCours.penalitesDues)} en retard` : 'À jour'}</p>
+          </div>
+          <Chiffres liste={[
+            { label: 'Semaines payées', valeur: enCours.semainesPayees },
+            { label: 'Déjà payé', valeur: fcfa(enCours.totalPaye) },
+            { label: 'Reste à payer', valeur: fcfa(enCours.resteAPayer) },
+            { label: 'Par semaine', valeur: fcfa(enCours.montantHebdo) },
+            { label: 'Fin prévue', valeur: enCours.finPrevue ? date(enCours.finPrevue) : '–' },
+            ...(enCours.penalitesDues > 0 ? [{ label: 'Pénalités', valeur: fcfa(enCours.penalitesDues), alerte: true }] : []),
+          ]} />
+        </section>
+      ) : <section className="bloc"><Vide icone="moto">Pas de moto en ce moment. Un conducteur sans contrat peut recevoir une moto depuis sa fiche moto.</Vide></section>}
+
+      <div className="colonnes">
+        <section className="bloc">
+          <h2>Identité</h2>
+          <dl className="detail">
+            <Info titre="Né le">{c.dateNaissance && `${date(c.dateNaissance)}${c.lieuNaissance ? `, à ${c.lieuNaissance}` : ''}`}</Info>
+            <Info titre="Pièce">{c.pieceIdentite && `${c.pieceType ? PIECES_IDENTITE[c.pieceType] : 'Pièce'} n° ${c.pieceIdentite}${c.pieceExpire ? `, valable jusqu’au ${date(c.pieceExpire)}` : ''}`}</Info>
+            <Info titre="Permis">{c.permis}</Info>
+            <Info titre="Expérience">{c.experience && EXPERIENCES[c.experience]}</Info>
+            <Info titre="YAS">{c.yas && <Telephone numero={c.yas} />}</Info>
+            <Info titre="Flooz">{c.flooz && <Telephone numero={c.flooz} />}</Info>
+            <Info titre="Espèces">{c.especesAutorisees && (c.especesMotif ?? 'Autorisées')}</Info>
+          </dl>
+        </section>
+        <section className="bloc">
+          <h2>Garant</h2>
+          {c.garantNom ? (
+            <dl className="detail">
+              <Info titre="Nom">{c.garantNom}{c.garantLien && `, ${c.garantLien}`}</Info>
+              <Info titre="Téléphone">{c.garantTelephone && <Telephone numero={c.garantTelephone} />}</Info>
+              <Info titre="Adresse">{c.garantAdresse}</Info>
+            </dl>
+          ) : <p className="doux">Aucun garant renseigné.</p>}
+        </section>
+      </div>
+
+      <section className="bloc">
+        <div className="bloc-titre"><h2>Paiements</h2>{valides.length > 0 && <span className="doux">{fcfa(valides.reduce((s, p) => s + p.montant, 0))} au total</span>}</div>
+        {c.paiements.length ? (
+          <Tableau lignes={c.paiements} cle={(p) => p.id} colonnes={[
+            { titre: 'Date', cellule: (p) => date(p.date) },
+            { titre: 'Moto', cellule: (p) => <Plaque id={p.moto} plaque={p.plaque} /> },
+            { titre: 'Moyen', cellule: (p) => MODES[p.mode] },
+            { titre: 'Montant', nombre: true, cellule: (p) => p.annule ? <span className="doux"><s>{fcfa(p.montant)}</s> annulé</span> : <strong>{fcfa(p.montant)}</strong> },
+          ]} />
+        ) : <Vide icone="recu">Aucun paiement pour l’instant.</Vide>}
+      </section>
+
+      {c.contrats.length > 0 && (
+        <section className="bloc">
+          <h2>Contrats</h2>
+          <Tableau lignes={c.contrats} cle={(x) => x.id} colonnes={[
+            { titre: 'Moto', cellule: (x) => <Plaque id={x.moto} plaque={x.plaque} /> },
+            { titre: 'Début', cellule: (x) => date(x.debut) },
+            { titre: 'État', cellule: (x) => <span><span className={`statut ${STATUTS[x.statut][1]}`}>{STATUTS[x.statut][0]}</span>{x.motifFin && <><br /><span className="doux petit">{x.motifFin}</span></>}</span> },
+            { titre: 'Semaines payées', nombre: true, cellule: (x) => x.semainesPayees },
+            { titre: 'Payé', nombre: true, cellule: (x) => fcfa(x.totalPaye) },
+          ]} />
+        </section>
+      )}
+
+      <section className="bloc">
+        <div className="bloc-titre"><h2>Activité</h2><Link href={`/journal?conducteur=${id}`} prefetch={false}>Tout voir dans le journal</Link></div>
+        <Journal lignes={activite} />
+      </section>
+    </>
+  );
+}
