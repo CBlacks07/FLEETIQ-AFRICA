@@ -930,3 +930,13 @@ dialog.fenetre-recherche { width: min(36rem, calc(100vw - 1.5rem)); align-self: 
   .export-dates { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 .import-resultat h3 { margin: 0.5rem 0 0; font-size: 1rem; color: var(--nuit); }
+
+/* Barre du bas du gestionnaire : seulement sur téléphone */
+.barre-gestion button { position: relative; display: grid; justify-items: center; align-content: center; gap: 0.125rem; min-height: 4rem; padding: 0; border: 0; background: none; color: var(--texte-doux); font: 600 0.8125rem/1.2 var(--police); cursor: pointer; }
+.barre-gestion .icone { width: 1.5rem; height: 1.5rem; }
+@media (max-width: 47.9375rem) {
+  .cadre:has(.barre-gestion) .page { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  /* La barre du bas a déjà son bouton Rechercher */
+  .menu-haut .recherche-ouvrir { display: none; }
+}
+@media (min-width: 48rem) { .barre-gestion { display: none; } }

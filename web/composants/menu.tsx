@@ -33,10 +33,13 @@ export function Menu({ nom, nonLues, candidatures, demandes, retards, aReverser 
     return () => { document.removeEventListener('pointerdown', dehors); document.removeEventListener('keydown', echap); };
   }, [ouvert]);
 
+  const actif = (lien: string) => (lien === '/' ? ici === '/' : ici.startsWith(lien)) ? 'page' : undefined;
+
   return (
+    <>
     <nav className="menu" aria-label="Menu principal" ref={nav}>
       <div className="menu-haut">
-        <span onClick={() => setOuvert(false)}><Marque clair lien="/" /></span>
+        <span onClick={() => setOuvert(false)}><Marque clair lien='/' /></span>
         <span className="espace">Espace gestionnaire</span>
         <Recherche />
         <button type="button" className="rond" aria-label={ouvert ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}><Icone nom={ouvert ? 'fermer' : 'menu'} /></button>
@@ -48,7 +51,7 @@ export function Menu({ nom, nonLues, candidatures, demandes, retards, aReverser 
             <ul>
               {pages.map(([lien, label, icone]) => (
                 <li key={lien}>
-                  <Link href={lien} prefetch={false} onClick={() => setOuvert(false)} aria-current={(lien === '/' ? ici === '/' : ici.startsWith(lien)) ? 'page' : undefined}>
+                  <Link href={lien} prefetch={false} onClick={() => setOuvert(false)} aria-current={actif(lien)}>
                     <Icone nom={icone} />{label}
                     {lien === '/retards' && retards > 0 && <span className="compteur">{retards}<span className="cache"> en retard</span></span>}
                     {lien === '/a-reverser' && aReverser > 0 && <span className="compteur">{aReverser}<span className="cache"> investisseurs à payer</span></span>}
@@ -64,5 +67,19 @@ export function Menu({ nom, nonLues, candidatures, demandes, retards, aReverser 
         <div className="menu-pied"><span className="initiales" aria-hidden>{initiales(nom)}</span><span className="qui"><strong>{nom}</strong><span>Gestionnaire</span></span><Quitter /></div>
       </div>
     </nav>
+    {/* Sur téléphone : les pages de tous les jours sous le pouce */}
+    <nav className="bas barre-gestion" aria-label="Raccourcis">
+      <Link href='/' prefetch={false} aria-current={actif('/')}><Icone nom="accueil" />Accueil</Link>
+      <Link href="/retards" prefetch={false} aria-current={actif("/retards")}>
+        <Icone nom="alerte" />Retards
+        {retards > 0 && <span className="compteur">{retards}<span className="cache"> en retard</span></span>}
+      </Link>
+      <Link href="/a-reverser" prefetch={false} aria-current={actif("/a-reverser")}>
+        <Icone nom="reverser" />À reverser
+        {aReverser > 0 && <span className="compteur">{aReverser}<span className="cache"> investisseurs à payer</span></span>}
+      </Link>
+      <button type="button" onClick={() => window.dispatchEvent(new Event('ouvrir-recherche'))}><Icone nom="chercher" />Rechercher</button>
+    </nav>
+    </>
   );
 }
