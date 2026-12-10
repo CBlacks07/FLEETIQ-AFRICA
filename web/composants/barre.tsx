@@ -22,7 +22,7 @@ export function Barre({ espace, nom, nonLues, candidat }: Props) {
   return (
     <>
       <header className="haut">
-        <Marque />
+        <Marque lien={`/${espace}`} />
         <span className="qui"><strong>Espace {espace}</strong>{nom}</span>
         <span className="initiales" aria-hidden>{initiales(nom)}</span>
         <Quitter />

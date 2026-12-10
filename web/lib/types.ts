@@ -110,6 +110,38 @@ export interface FicheMoto extends MotoAvecInvestisseur {
   gpsId: string | null;
   contrats: Contrat[];
   evenements: { id: string; type: string; note: string | null; date: string; auteur: string }[];
+  papiers: PapierMoto[];
+  incidents: IncidentMoto[];
+}
+
+export interface PapierMoto {
+  id: string;
+  type: 'assurance' | 'carte_grise' | 'visite_technique' | 'vignette' | 'autre';
+  libelle: string | null;
+  numero: string | null;
+  organisme: string | null;
+  debut: string | null;
+  fin: string | null;
+  montant: number | null;
+  fichier: string | null;
+  pdf: boolean | null;
+  note: string | null;
+  creeLe: string;
+  auteur: string;
+}
+
+export interface IncidentMoto {
+  id: string;
+  type: 'accident' | 'infraction' | 'vol' | 'panne' | 'autre';
+  date: string;
+  lieu: string | null;
+  description: string;
+  montant: number | null;
+  fichier: string | null;
+  pdf: boolean | null;
+  conducteur: string | null;
+  creeLe: string;
+  auteur: string;
 }
 
 export interface Investisseur extends Personne {

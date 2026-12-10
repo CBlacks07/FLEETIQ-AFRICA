@@ -8,6 +8,7 @@ import {
   avecMotos, chargerMotos, chargerReversements, compteInvestisseur, dateRetourInvestissement, somme, synthese,
   type ContratCalcule, type MotoCalculee, type StatutMoto,
 } from './etats.js';
+import { incidentsMoto, papiersMoto } from './historique-moto.js';
 import { maximum } from './paiements.js';
 import { derniersSms, messageRelance } from './relances.js';
 import { calculerReleve, dessinerReleve, periodes } from './releves.js';
@@ -263,6 +264,8 @@ export class VuesGestionnaireController {
           paiements: detailPaiements(c),
         })).reverse(),
         evenements: await evenements(q, id),
+        papiers: await papiersMoto(q, id),
+        incidents: await incidentsMoto(q, id),
       };
     });
   }

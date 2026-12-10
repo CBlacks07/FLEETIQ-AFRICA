@@ -11,6 +11,7 @@ import { CandidatController, CandidaturesController, InscriptionController } fro
 import { FiltreErreurs } from './commun.js';
 import { config } from './config.js';
 import { GestionController } from './gestion.js';
+import { HistoriqueMotoController } from './historique-moto.js';
 import { ExportsController } from './exports.js';
 import { ImportController } from './import-excel.js';
 import { ModeleContratController } from './modele-contrat.js';
@@ -38,7 +39,7 @@ const EN_LIGNE = Boolean(process.env.VERCEL);
   ],
   controllers: [
     AuthController, InscriptionController, CandidatController, CandidaturesController,
-    AppareilsController, TachesController, ImportController, ExportsController, RelancesController, NavigationController, GestionController, ModeleContratController, ProfilController, PaiementsController, ReversementsController, VuesGestionnaireController,
+    AppareilsController, TachesController, ImportController, ExportsController, RelancesController, NavigationController, GestionController, HistoriqueMotoController, ModeleContratController, ProfilController, PaiementsController, ReversementsController, VuesGestionnaireController,
     VuesEquipeController, VuesInvestisseurController, VuesConducteurController, NotificationsController,
     ...(config.AGREGATEUR === 'simule' ? [SimulateurController] : []),
   ],

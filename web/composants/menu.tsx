@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { initiales } from '@/lib/format';
 import { Icone } from './icone';
 import { Marque } from './marque';
@@ -21,10 +21,22 @@ interface Props { nom: string; nonLues: number; candidatures: number; demandes: 
 export function Menu({ nom, nonLues, candidatures, demandes, retards, aReverser }: Props) {
   const ici = usePathname();
   const [ouvert, setOuvert] = useState(false);
+  const nav = useRef<HTMLElement>(null);
+
+  // Le menu ouvert se referme seul : clic ou toucher en dehors, touche Échap
+  useEffect(() => {
+    if (!ouvert) return;
+    const dehors = (e: PointerEvent) => { if (!nav.current?.contains(e.target as Node)) setOuvert(false); };
+    const echap = (e: KeyboardEvent) => { if (e.key === 'Escape') setOuvert(false); };
+    document.addEventListener('pointerdown', dehors);
+    document.addEventListener('keydown', echap);
+    return () => { document.removeEventListener('pointerdown', dehors); document.removeEventListener('keydown', echap); };
+  }, [ouvert]);
+
   return (
-    <nav className="menu" aria-label="Menu principal">
+    <nav className="menu" aria-label="Menu principal" ref={nav}>
       <div className="menu-haut">
-        <Marque clair />
+        <span onClick={() => setOuvert(false)}><Marque clair lien="/" /></span>
         <span className="espace">Espace gestionnaire</span>
         <Recherche />
         <button type="button" className="rond" aria-label={ouvert ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}><Icone nom={ouvert ? 'fermer' : 'menu'} /></button>

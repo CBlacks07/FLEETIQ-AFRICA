@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Action, type Champ } from '@/composants/action';
 import { ACTIONS, Carnet, Chiffres, ContratsGeneres, Entete, Pastille, StatutDeMoto, Telephone, Vide } from '@/composants/affichage';
 import { Galerie } from '@/composants/galerie';
+import { IncidentsMoto, PapiersMoto } from '@/composants/historique-moto';
 import { Tableau } from '@/composants/tableau';
 import { api } from '@/lib/api';
 import { date, dateHeure, fcfa, MODES, rythme } from '@/lib/format';
@@ -243,14 +244,15 @@ export default async function PageMoto({ params }: { params: Promise<{ id: strin
           </section>
         </div>
 
+        <PapiersMoto moto={id} papiers={moto.papiers} />
+        <IncidentsMoto moto={id} incidents={moto.incidents} />
+
         <section className="bloc">
           <div className="bloc-titre">
             <h2>Événements</h2>
-            <Action bouton="Noter un événement" style="leger" valider="Enregistrer" fait="Événement noté" chemin={`motos/${id}/evenements`}
-              champs={[
-                { nom: 'type', label: 'Type', type: 'choix', options: [{ valeur: 'relance', label: 'Relance du conducteur' }, { valeur: 'incident', label: 'Incident' }] },
-                { nom: 'note', label: 'Note', type: 'texte' },
-              ]} />
+            <Action bouton="Noter une relance" style="leger" valider="Enregistrer" fait="Relance notée" chemin={`motos/${id}/evenements`} fixe={{ type: 'relance' }}
+              texte="Un accident, une infraction ou une panne se notent plus haut, dans « Accidents et infractions »."
+              champs={[{ nom: 'note', label: 'Note', type: 'texte' }]} />
           </div>
           {!moto.evenements.length && <Vide icone="journal">Aucun événement.</Vide>}
           <ul className="journal">
