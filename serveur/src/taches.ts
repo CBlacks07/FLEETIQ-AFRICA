@@ -7,6 +7,7 @@ import { config, horloge } from './config.js';
 import { chargerMotos, somme } from './etats.js';
 import { echeancesParc } from './historique-moto.js';
 import { remplir, texteModele } from './messages.js';
+import { envoyerRelevesDuMois } from './releves.js';
 import { Sms } from './sms.js';
 
 const JOUR = 86_400_000;
@@ -34,6 +35,7 @@ const PLANNING = [
   { nom: 'alerterGestionnaire', jours: [0], heures: [12], minute: 30, delai: 6 * HEURE },
   { nom: 'alerterEcheances', jours: null, heures: [7], minute: 0, delai: Infinity },
   { nom: 'expirerPaiements', jours: null, heures: null, minute: 15, delai: Infinity },
+  { nom: 'envoyerReleves', jours: null, heures: [8], minute: 0, delai: Infinity },
   { nom: 'nettoyer', jours: null, heures: [3], minute: 45, delai: Infinity },
 ] as const;
 
@@ -136,6 +138,13 @@ export class Taches {
   async expirerPaiements() {
     const limite = new Date(horloge.maintenant().getTime() - JOUR);
     await this.bd.pool.query("UPDATE paiement SET statut = 'echoue' WHERE statut = 'en_attente' AND lance_le < $1", [limite]);
+  }
+
+  // Tous les jours à 8h : ne fait quelque chose que la première semaine du mois
+  @Cron('0 8 * * *', LOME)
+  async envoyerReleves() {
+    const n = await this.bd.tx((q) => envoyerRelevesDuMois(q, horloge.maintenant()));
+    if (n) this.log.log(`${n} relevé(s) du mois annoncé(s)`);
   }
 
   @Cron('45 3 * * *', LOME)

@@ -82,6 +82,16 @@ export const MODELES = {
     variables: { montant: { sens: 'Montant reversé', exemple: '120 000 F' }, reference: { sens: 'Référence du transfert', exemple: 'YAS-48213' }, nom: { sens: 'Nom de l’investisseur', exemple: 'Afi Dogbe' } },
     obligatoires: ['montant', 'reference'],
   },
+  releve: {
+    nom: 'Relevé du mois', pour: 'investisseur', quand: 'Le 1er de chaque mois à 8h, pour le mois passé',
+    texte: "Fleetiq Africa : relevé de {mois}. Votre part : {gagne}. Reversé : {recu}. Reste à recevoir : {reste}. Le PDF est dans l'application.",
+    variables: {
+      mois: { sens: 'Mois du relevé', exemple: 'novembre 2026' }, gagne: { sens: 'Part gagnée sur le mois', exemple: '180 000 F' },
+      recu: { sens: 'Reversé pendant le mois', exemple: '150 000 F' }, reste: { sens: 'Reste à recevoir à la fin du mois', exemple: '30 000 F' },
+      nom: { sens: 'Nom de l’investisseur', exemple: 'Afi Dogbe' },
+    },
+    obligatoires: ['mois'],
+  },
   bienvenue: {
     nom: 'Bienvenue', pour: 'tous', quand: 'Quand vous créez un compte',
     texte: 'Votre compte est créé. Connectez-vous avec votre numéro de téléphone et un code SMS.',

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { date, dateHeure, fcfa, MODES, telephone } from '@/lib/format';
+import { date, dateHeure, fcfa, mois, MODES, telephone } from '@/lib/format';
 import type { ContratGenere, Echeance, LigneJournal, Mode, Moto, StatutMoto } from '@/lib/types';
 import { Vignette } from './galerie';
 import { Icone, type NomIcone } from './icone';
@@ -129,7 +129,7 @@ export const ACTIONS: Record<string, string> = {
   candidature_en_examen: 'Candidature en examen', candidature_complement: 'Complément demandé', candidature_acceptee: 'Candidature acceptée',
   candidature_a_signer: 'Moto réservée', candidature_refusee: 'Candidature refusée',
   moto_creee: 'Moto ajoutée', compte_active: 'Compte activé', compte_desactive: 'Compte désactivé',
-  photos_ajoutees: 'Photos ajoutées', photo_retiree: 'Photo retirée', parametres_modifies: 'Paramètres modifiés', modele_message_modifie: 'Message SMS modifié', connexion: 'Connexion', compte_bloque: 'Compte bloqué',
+  photos_ajoutees: 'Photos ajoutées', photo_retiree: 'Photo retirée', parametres_modifies: 'Paramètres modifiés', modele_message_modifie: 'Message SMS modifié', releve_envoye: 'Relevé envoyé', connexion: 'Connexion', compte_bloque: 'Compte bloqué',
   mot_de_passe_change: 'Mot de passe changé', nom_change: 'Nom changé', modele_contrat_modifie: 'Modèle de contrat modifié', modele_contrat_efface: 'Version du modèle effacée', profil_demande: 'Demande de modification', profil_modifie: 'Profil modifié', profil_refuse: 'Modification refusée', contrat_genere: 'Contrat généré', mot_de_passe_efface: 'Mot de passe effacé',
 };
 
@@ -181,6 +181,7 @@ export function Journal({ lignes }: { lignes: LigneJournal[] }) {
               </div>
               {(qui || typeof nom === 'string') && <span>{qui || String(nom)}</span>}
               {commentaire && <span>« {commentaire} »</span>}
+              {l.action === 'releve_envoye' && typeof l.details.periode === 'string' && !commentaire && <span className="petit">Relevé de {mois(l.details.periode)}, annoncé par SMS</span>}
               {l.action === 'modele_message_modifie' && <span className="petit">{String(l.details.modele)}. Avant : « {String(l.details.avant)} » Après : « {String(l.details.apres)} »</span>}
               {l.action === 'comptes_modifies' && <span className="petit">Avant : {resumeComptes(l.details.avant)}. Après : {resumeComptes(l.details.apres)}.</span>}
               <span className="doux petit">{dateHeure(l.date)}, {typeof mode === 'string' && `${MODES[mode as Mode]}, `}{l.auteur ?? 'automatique'}</span>

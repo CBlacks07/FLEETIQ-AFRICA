@@ -1,8 +1,10 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import PDFDocument from 'pdfkit';
-import { dateFr, fcfa } from './commun.js';
-import { somme, type LigneReversement, type MotoCalculee } from './etats.js';
+import type { Requeteur } from './bd.js';
+import { dateFr, fcfa, journaliser, notifier } from './commun.js';
+import { chargerMotos, chargerReversements, somme, type LigneReversement, type MotoCalculee } from './etats.js';
+import { ecrire } from './messages.js';
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const MODES: Record<string, string> = { yas: 'YAS', flooz: 'Flooz', banque: 'Banque' };
@@ -14,7 +16,7 @@ function bornes(periode: string): [Date, Date] {
   return m ? [new Date(Date.UTC(a, m - 1)), new Date(Date.UTC(a, m))] : [new Date(Date.UTC(a, 0)), new Date(Date.UTC(a + 1, 0))];
 }
 
-const nomPeriode = (periode: string) => {
+export const nomPeriode = (periode: string) => {
   const [a, m] = periode.split('-');
   return m ? `${MOIS[Number(m) - 1]} ${a}` : `année ${a}`;
 };
@@ -118,4 +120,41 @@ export function dessinerReleve(nom: string, r: ReturnType<typeof calculerReleve>
     r.reversements.map((v) => [dateFr(v.date), MODES[v.mode] ?? v.mode, v.reference, STATUTS[v.statut] ?? '', fcfa(v.montant)]), 'Aucun reversement sur la période.');
   doc.end();
   return doc;
+}
+
+// Le mois qui vient de finir, par exemple 2026-11 le 1er décembre
+export function moisPasse(maintenant: Date): string {
+  return new Date(Date.UTC(maintenant.getUTCFullYear(), maintenant.getUTCMonth() - 1)).toISOString().slice(0, 7);
+}
+
+// Prévient l'investisseur que son relevé est prêt, avec les chiffres du mois dans le SMS.
+// La clé empêche d'envoyer deux fois le même relevé
+export async function annoncerReleve(
+  q: Requeteur, investisseur: { id: string; nom: string }, periode: string,
+  motos: readonly MotoCalculee[], revs: readonly LigneReversement[], cle: string,
+): Promise<string | null> {
+  const r = calculerReleve(periode, motos, revs);
+  const texte = await ecrire(q, 'releve', {
+    mois: nomPeriode(periode), gagne: fcfa(r.gagne), recu: fcfa(r.recu), reste: fcfa(r.apres), nom: investisseur.nom,
+  });
+  return await notifier(q, investisseur.id, `Relevé de ${nomPeriode(periode)}`, texte, { sms: true, cle }) ? texte : null;
+}
+
+// Le 1er du mois, chaque investisseur reçoit le relevé du mois passé.
+// Si le serveur était arrêté, on rattrape pendant la première semaine, pas au-delà
+export async function envoyerRelevesDuMois(q: Requeteur, maintenant: Date): Promise<number> {
+  if (maintenant.getUTCDate() > 7) return 0;
+  const periode = moisPasse(maintenant);
+  const { rows } = await q.query("SELECT id, nom FROM utilisateur WHERE role = 'investisseur' AND actif ORDER BY nom");
+  let envoyes = 0;
+  for (const inv of rows as { id: string; nom: string }[]) {
+    const motos = await chargerMotos(q, { investisseur: inv.id }, maintenant);
+    const revs = await chargerReversements(q, inv.id);
+    // Rien encore à ce mois-là : pas de relevé
+    if (!periodes(motos, revs, maintenant).mois.includes(periode)) continue;
+    if (!await annoncerReleve(q, inv, periode, motos, revs, `releve:${inv.id}:${periode}`)) continue;
+    await journaliser(q, null, 'releve_envoye', { investisseur: inv.id, details: { periode } });
+    envoyes++;
+  }
+  return envoyes;
 }

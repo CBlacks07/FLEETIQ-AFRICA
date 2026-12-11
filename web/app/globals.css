@@ -761,6 +761,8 @@ i.attendu { border: 1.5px dashed var(--bord); }
   .pied-payer { position: sticky; bottom: calc(4rem + env(safe-area-inset-bottom)); margin: 0 -1.125rem -1.125rem; padding: 0.875rem 1.125rem 1rem; background: var(--papier); border-top: 1px solid var(--ligne); border-radius: 0 0 10px 10px; }
 }
 .actions.sur-une-ligne { flex-wrap: nowrap; justify-content: flex-end; }
+/* Deux boutons côte à côte dans une ligne de tableau (relevés) */
+td .actions.en-ligne { flex-direction: row; }
 
 /* Paramètres de l'investisseur et du conducteur */
 .profil > div { display: grid; grid-template-columns: 8rem minmax(0, 1fr) auto; gap: 0.25rem 1rem; align-items: center; padding: 0.875rem 0; border-top: 1px solid var(--ligne); }

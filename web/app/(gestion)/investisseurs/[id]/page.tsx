@@ -6,10 +6,12 @@ import { Icone } from '@/composants/icone';
 import { Reverser } from '@/composants/reverser';
 import { Tableau } from '@/composants/tableau';
 import { api } from '@/lib/api';
-import { date, fcfa, FREQUENCES, MODES, PIECES_IDENTITE } from '@/lib/format';
-import type { FicheInvestisseur, LigneJournal, Reversement } from '@/lib/types';
+import { date, dateHeure, fcfa, FREQUENCES, mois, MODES, PIECES_IDENTITE } from '@/lib/format';
+import type { FicheInvestisseur, LigneJournal, ReleveEnvoye, Reversement } from '@/lib/types';
 
 export const metadata = { title: 'Fiche investisseur' };
+
+const nomMois = (p: string) => { const t = mois(p); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 const STATUTS: Record<Reversement['statut'], [string, string]> = {
   confirme: ['Envoyé', ''], recu: ['Bien reçu', 'bon'], signale: ['Problème signalé', 'mauvais'], annule: ['Annulé', 'neutre'],
@@ -17,9 +19,12 @@ const STATUTS: Record<Reversement['statut'], [string, string]> = {
 
 export default async function PageInvestisseur({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [i, activite] = await Promise.all([
+  const [i, activite, releves] = await Promise.all([
     api<FicheInvestisseur>(`investisseurs/${id}`), api<LigneJournal[]>(`journal?investisseur=${encodeURIComponent(id)}&limite=15`),
+    // Un serveur pas encore relancé ne connaît pas les relevés : la fiche s'affiche quand même
+    api<{ mois: ReleveEnvoye[]; annees: ReleveEnvoye[] }>(`investisseurs/${id}/releves`).catch(() => null),
   ]);
+  const ceMois = new Date().toISOString().slice(0, 7);
   const { compte } = i;
   return (
     <>
@@ -81,6 +86,39 @@ export default async function PageInvestisseur({ params }: { params: Promise<{ i
           ]} />
         ) : <Vide icone="reverser">Aucun reversement pour l’instant.</Vide>}
       </section>
+      {releves && (
+        <section className="bloc">
+          <div className="bloc-titre">
+            <h2>Relevés</h2>
+            {releves.annees.length > 0 && (
+              <span className="actions">
+                {releves.annees.map((a) => <a key={a.periode} className="bouton" href={`/api/investisseurs/${id}/releves/${a.periode}`}>Année {a.periode}</a>)}
+              </span>
+            )}
+          </div>
+          <p className="doux">Chaque mois, le 1er à 8h, {i.nom} reçoit un SMS avec les chiffres du mois passé ; le PDF est dans son application.</p>
+          {releves.mois.length ? (
+            <Tableau lignes={releves.mois.slice(0, 6)} cle={(r) => r.periode} colonnes={[
+              { titre: 'Mois', cellule: (r) => <strong>{nomMois(r.periode)}</strong> },
+              { titre: 'Sa part', nombre: true, cellule: (r) => fcfa(r.gagne) },
+              { titre: 'Reversé', nombre: true, cellule: (r) => fcfa(r.recu) },
+              { titre: 'Reste à la fin', nombre: true, cellule: (r) => <strong>{fcfa(r.apres)}</strong> },
+              { titre: 'Envoi', cellule: (r) => r.periode === ceMois ? <span className="statut neutre">Mois en cours</span>
+                : r.envoyeLe ? <span className="petit">Envoyé le {dateHeure(r.envoyeLe)}</span> : <span className="doux petit">Pas encore envoyé</span> },
+              { titre: 'Actions', nombre: true, muet: true, cellule: (r) => (
+                <div className="actions sur-une-ligne en-ligne">
+                  <a className="bouton" href={`/api/investisseurs/${id}/releves/${r.periode}`}>PDF</a>
+                  {r.periode !== ceMois && (
+                    <Action bouton={r.envoyeLe ? 'Renvoyer' : 'Envoyer'} style="leger" chemin={`investisseurs/${id}/releves/${r.periode}/envoyer`}
+                      titre={`Envoyer le relevé de ${mois(r.periode)} ?`} valider="Envoyer le SMS" fait="Relevé envoyé"
+                      texte={`${i.nom} recevra un SMS avec sa part (${fcfa(r.gagne)}), ce qui a été reversé (${fcfa(r.recu)}) et le reste à recevoir (${fcfa(r.apres)}). Le PDF est dans son application.`} />
+                  )}
+                </div>
+              ) },
+            ]} />
+          ) : <Vide icone="fichier">Pas encore de relevé : il apparaîtra après le premier paiement.</Vide>}
+        </section>
+      )}
       <section className="bloc">
         <div className="bloc-titre"><h2>Activité</h2><Link href={`/journal?investisseur=${id}`} prefetch={false}>Tout voir dans le journal</Link></div>
         <Journal lignes={activite} />

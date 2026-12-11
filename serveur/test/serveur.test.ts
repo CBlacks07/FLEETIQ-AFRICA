@@ -1001,3 +1001,37 @@ test('modèles de messages : le gestionnaire réécrit un SMS, les erreurs sont 
   assert.match(retabli.messageRelance, /^Fleetiq Africa : bonjour Kodjo Reprise/);
   assert.equal((await bd.query("SELECT count(*)::int n FROM journal WHERE action = 'modele_message_modifie'")).rows[0].n, 2);
 });
+
+test('relevés du mois : annoncés le 1er, une seule fois, renvoyables par le gestionnaire', async () => {
+  const taches = app.get(Taches);
+  const compter = async () => (await bd.query("SELECT count(*)::int n FROM notification WHERE cle LIKE $1", [`releve:${ids.inv1}:2028-03%`])).rows[0].n;
+
+  // Après la première semaine du mois, on ne rattrape plus
+  aller('2028-04-09T08:00');
+  await taches.envoyerReleves();
+  assert.equal(await compter(), 0);
+
+  aller('2028-04-01T08:00');
+  await taches.envoyerReleves();
+  await taches.envoyerReleves();
+  assert.equal(await compter(), 1, 'un seul relevé, même si la tâche passe deux fois');
+  const { rows: [n] } = await bd.query('SELECT titre, message, sms FROM notification WHERE cle = $1', [`releve:${ids.inv1}:2028-03`]);
+  assert.equal(n.titre, 'Relevé de mars 2028');
+  assert.equal(n.sms, true);
+  assert.match(n.message, /^Fleetiq Africa : relevé de mars 2028\. Votre part : .+ F\. Reversé : .+ F\. Reste à recevoir : .+ F\./);
+
+  // Le gestionnaire voit la date d'envoi, télécharge le PDF et peut renvoyer
+  const liste = await ok('patron', 'GET', `/investisseurs/${ids.inv1}/releves`);
+  assert.ok(liste.mois.find((m: { periode: string }) => m.periode === '2028-03').envoyeLe);
+  const pdf = await fetch(`${base}/investisseurs/${ids.inv1}/releves/2028-03`, { headers: { authorization: `Bearer ${jetons.patron}` } });
+  assert.equal(pdf.headers.get('content-type'), 'application/pdf');
+  assert.equal((await appeler('agent', 'GET', `/investisseurs/${ids.inv1}/releves`)).statut, 403);
+
+  assert.equal((await appeler('patron', 'POST', `/investisseurs/${ids.inv1}/releves/2028-03/envoyer`)).statut, 409, 'trop tôt après l’envoi');
+  await bd.query("UPDATE notification SET cree_le = cree_le - interval '11 minutes' WHERE cle LIKE 'releve:%'");
+  const { message } = await ok('patron', 'POST', `/investisseurs/${ids.inv1}/releves/2028-03/envoyer`);
+  assert.match(message, /relevé de mars 2028/);
+  assert.equal(await compter(), 2);
+  assert.equal((await appeler('patron', 'POST', `/investisseurs/${ids.inv1}/releves/2030-01/envoyer`)).statut, 404);
+  assert.equal((await bd.query("SELECT count(*)::int n FROM journal WHERE action = 'releve_envoye' AND investisseur = $1", [ids.inv1])).rows[0].n, 2);
+});

@@ -227,6 +227,9 @@ export interface ReversementRecu extends Reversement {
   motos: { plaque: string; montant: number }[];
 }
 
+// Vu par le gestionnaire : avec la date du dernier envoi à l'investisseur
+export interface ReleveEnvoye extends Releve { envoyeLe: string | null }
+
 export interface Releve {
   periode: string;
   avant: number;
