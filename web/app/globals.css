@@ -993,3 +993,5 @@ dialog.fenetre-recherche { width: min(36rem, calc(100vw - 1.5rem)); align-self: 
 }
 .proposition { border: 1.5px solid var(--jaune); background: var(--jaune-pale); }
 .proposition .actions .bouton { flex: 1 1 10rem; }
+/* Un badge avec une phrase entière revient à la ligne sur téléphone */
+.statut.long { white-space: normal; border-radius: 10px; }

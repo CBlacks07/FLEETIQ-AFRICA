@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Action } from '@/composants/action';
 import { Chiffres, Entete, Journal, LienConducteur, MotoAvecPhoto, Progression, StatutDeMoto, Telephone, Vide } from '@/composants/affichage';
 import { AlertesComptes, ListeComptes } from '@/composants/comptes';
+import { BlocDonnees } from '@/composants/effacement';
 import { Icone } from '@/composants/icone';
 import { Reverser } from '@/composants/reverser';
 import { Tableau } from '@/composants/tableau';
@@ -123,6 +124,7 @@ export default async function PageInvestisseur({ params }: { params: Promise<{ i
         <div className="bloc-titre"><h2>Activité</h2><Link href={`/journal?investisseur=${id}`} prefetch={false}>Tout voir dans le journal</Link></div>
         <Journal lignes={activite} />
       </section>
+      <BlocDonnees id={id} nom={i.nom} />
     </>
   );
 }

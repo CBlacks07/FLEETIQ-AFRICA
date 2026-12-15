@@ -13,8 +13,8 @@ import { Icone } from './icone';
 function Etat({ r }: { r: Reinvestissement }) {
   switch (r.statut) {
     case 'a_proposer': return <span className="statut attention">À proposer</span>;
-    case 'propose': return <span className="statut neutre">Proposé le {date(r.proposeLe!)}, sans réponse</span>;
-    case 'interesse': return <span className="statut bon">A dit oui le {date(r.reponseLe!)} : rappelez-le</span>;
+    case 'propose': return <span className="statut neutre long">Proposé le {date(r.proposeLe!)}, sans réponse</span>;
+    case 'interesse': return <span className="statut bon long">A dit oui le {date(r.reponseLe!)} : rappelez-le</span>;
     case 'pas_maintenant': return <span className="statut neutre">Pas maintenant ({date(r.reponseLe!)})</span>;
   }
 }

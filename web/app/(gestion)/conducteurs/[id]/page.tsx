@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Action } from '@/composants/action';
 import { Chiffres, Entete, Journal, Plaque, Telephone, Vide } from '@/composants/affichage';
+import { BlocDonnees } from '@/composants/effacement';
 import { Document, Remboursement, TYPES_INCIDENT } from '@/composants/historique-moto';
 import { PastilleFiabilite } from '@/composants/suivi';
 import { Icone } from '@/composants/icone';
@@ -153,6 +154,7 @@ export default async function PageConducteur({ params }: { params: Promise<{ id:
         <div className="bloc-titre"><h2>Activité</h2><Link href={`/journal?conducteur=${id}`} prefetch={false}>Tout voir dans le journal</Link></div>
         <Journal lignes={activite} />
       </section>
+      <BlocDonnees id={id} nom={c.nom} />
     </>
   );
 }

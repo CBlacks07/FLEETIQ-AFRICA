@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Action } from '@/composants/action';
 import { Entete, Vide } from '@/composants/affichage';
+import { DemandesEffacement, type DemandeEffacement } from '@/composants/effacement';
 import { CHAMPS_PROFIL, lisible } from '@/composants/mon-profil';
 import { Tableau } from '@/composants/tableau';
 import { api } from '@/lib/api';
@@ -18,12 +19,15 @@ function Qui({ d }: { d: DemandeProfilGestion }) {
 }
 
 export default async function Demandes() {
-  const [attente, traitees] = await Promise.all([
+  const [attente, traitees, effacements] = await Promise.all([
     api<DemandeProfilGestion[]>('demandes-profil'), api<DemandeProfilGestion[]>('demandes-profil?statut=traitees'),
+    // Un serveur pas encore relancé ne connaît pas les effacements : la page s'affiche quand même
+    api<DemandeEffacement[]>('effacements').catch(() => null),
   ]);
   return (
     <>
       <Entete titre="Demandes de modification" texte="Les investisseurs et les conducteurs demandent à changer leur nom, leur téléphone ou leur adresse. Accepter fait le changement tout de suite et prévient la personne par SMS." />
+      {effacements && effacements.length > 0 && <DemandesEffacement liste={effacements} />}
       <section className="bloc">
         <h2>À traiter</h2>
         {attente.length ? (

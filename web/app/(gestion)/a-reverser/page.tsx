@@ -33,7 +33,7 @@ export default async function PageAReverser() {
             <div>
               <h2><Link prefetch={false} href={`/investisseurs/${i.id}`}>{i.nom}</Link></h2>
               <p>{MODES[i.modeReversement]} {compteLisible(i, i.modeReversement)}, {FREQUENCES[i.frequence].toLowerCase()}</p>
-              {tropLong(i) && <p className="statut mauvais">Attend depuis {attente(i)} jours, le délai est de {i.seuil} jours</p>}
+              {tropLong(i) && <p className="statut mauvais long">Attend depuis {attente(i)} jours, le délai est de {i.seuil} jours</p>}
             </div>
             <div className="actions"><strong className="somme">{fcfa(i.total)}</strong><Reverser investisseur={i.id} nom={i.nom} total={i.total} comptes={i} /></div>
           </div>

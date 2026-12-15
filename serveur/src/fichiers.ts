@@ -8,7 +8,7 @@ import type { Requeteur } from './bd.js';
 import { config } from './config.js';
 
 // En ligne il n'y a pas de disque qui dure : les fichiers vont dans la base
-const DANS_LA_BASE = config.STOCKAGE === 'base';
+export const DANS_LA_BASE = config.STOCKAGE === 'base';
 export const DOSSIER = resolve(DANS_LA_BASE ? './stockage' : config.STOCKAGE);
 export const TAILLE_MAX = 5 * 1024 * 1024;
 export const UN_FICHIER = { limits: { fileSize: TAILLE_MAX, files: 1 } };

@@ -1244,3 +1244,38 @@ test('R8 : une somme qui attend trop est signalée au gestionnaire, le délai se
   await taches.alerterAttente();
   assert.equal((await bd.query("SELECT sms FROM notification WHERE cle = 'attente:2028-04-11'")).rows[0].sms, false);
 });
+
+test('effacement des données : bloqué tant qu’il y a un contrat ou de l’argent en jeu, puis anonyme, l’argent reste', async () => {
+  const { rows: [actif] } = await bd.query("SELECT c.conducteur, m.investisseur FROM contrat c JOIN moto m ON m.id = c.moto WHERE c.statut IN ('actif', 'suspendu') LIMIT 1");
+  assert.match((await ok('patron', 'GET', `/utilisateurs/${actif.conducteur}/effacement`)).blocage, /contrat est en cours/);
+  assert.match((await ok('patron', 'GET', `/utilisateurs/${actif.investisseur}/effacement`)).blocage, /motos sont encore exploitées/);
+  assert.equal((await appeler('patron', 'POST', `/utilisateurs/${ids.agent}/effacer`, { confirmation: 'EFFACER' })).statut, 409);
+
+  // La personne demande, le gestionnaire peut refuser en expliquant
+  await ok('cond3', 'POST', '/effacement', { motif: 'Je quitte Lomé' });
+  assert.equal((await appeler('cond3', 'POST', '/effacement', {})).statut, 409);
+  const [d] = (await ok('patron', 'GET', '/effacements')).filter((x: { personne: { id: string } }) => x.personne.id === ids.cond3);
+  assert.equal(d.motif, 'Je quitte Lomé');
+  await ok('patron', 'POST', `/effacements/${d.id}/refuser`, { reponse: 'Une somme reste à régler.' });
+  assert.equal((await ok('cond3', 'GET', '/effacement')).demande.statut, 'refusee');
+
+  // Le conducteur du contrat soldé peut être effacé
+  await bd.query("INSERT INTO demande_profil (utilisateur, champ, valeur, ancienne, statut, reponse, traite_le) VALUES ($1, 'adresse', 'Rue 12, Bè', 'Avédji', 'refusee', 'Non', now())", [ids.cond9]);
+  assert.equal((await ok('patron', 'GET', `/utilisateurs/${ids.cond9}/effacement`)).blocage, null);
+  assert.equal((await appeler('patron', 'POST', `/utilisateurs/${ids.cond9}/effacer`, { confirmation: 'effacer' })).statut, 400);
+  const paiementsAvant = (await bd.query('SELECT count(*)::int n FROM paiement p JOIN contrat c ON c.id = p.contrat WHERE c.conducteur = $1', [ids.cond9])).rows[0].n;
+  await ok('patron', 'POST', `/utilisateurs/${ids.cond9}/effacer`, { confirmation: 'EFFACER' });
+
+  const { rows: [u] } = await bd.query('SELECT nom, telephone, actif, mot_de_passe FROM utilisateur WHERE id = $1', [ids.cond9]);
+  assert.match(u.nom, /^Personne effacée n° \d+$/);
+  assert.match(u.telephone, /^\+9990\d{10}$/);
+  assert.equal(u.actif, false);
+  assert.ok(sms.some((x) => x.tel === '+22891000009' && x.message.includes('ont été effacées')), 'dernier SMS sur l’ancien numéro');
+  assert.equal((await bd.query('SELECT count(*)::int n FROM paiement p JOIN contrat c ON c.id = p.contrat WHERE c.conducteur = $1', [ids.cond9])).rows[0].n, paiementsAvant);
+  assert.equal((await bd.query('SELECT count(*)::int n FROM notification WHERE utilisateur = $1', [ids.cond9])).rows[0].n, 0);
+  const { rows: [dp] } = await bd.query('SELECT valeur, ancienne, reponse FROM demande_profil WHERE utilisateur = $1', [ids.cond9]);
+  assert.deepEqual([dp.valeur, dp.ancienne, dp.reponse], ['[effacé]', '[effacé]', 'Non']);
+  // La protection des demandes traitées tient toujours
+  await assert.rejects(bd.query("UPDATE demande_profil SET valeur = 'autre' WHERE utilisateur = $1", [ids.cond9]), /protégée/);
+  assert.equal((await bd.query("SELECT count(*)::int n FROM journal WHERE action = 'donnees_effacees' AND conducteur = $1", [ids.cond9])).rows[0].n, 1);
+});
