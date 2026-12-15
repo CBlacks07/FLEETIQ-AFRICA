@@ -2,10 +2,19 @@ import { Action } from './action';
 import { fcfa } from '@/lib/format';
 import type { Conducteur, Investisseur, MotoAvecInvestisseur } from '@/lib/types';
 
-export function AjouterMoto({ investisseurs, style }: { investisseurs: Investisseur[]; style?: 'principal' }) {
+interface PropsMoto {
+  investisseurs: Investisseur[];
+  style?: 'principal' | 'leger';
+  // Pour un réinvestissement : l'investisseur est déjà choisi et la proposition se ferme
+  investisseur?: string;
+  reinvestissement?: string;
+  bouton?: string;
+}
+
+export function AjouterMoto({ investisseurs, style, investisseur, reinvestissement, bouton = 'Ajouter une moto' }: PropsMoto) {
   return (
-    <Action bouton="Ajouter une moto" icone="ajouter" style={style} chemin="motos" valider="Ajouter la moto" fait="Moto ajoutée" champs={[
-      { nom: 'investisseur', label: 'Investisseur', type: 'choix', options: investisseurs.map((i) => ({ valeur: i.id, label: i.nom })) },
+    <Action bouton={bouton} icone="ajouter" style={style} chemin="motos" valider="Ajouter la moto" fait="Moto ajoutée" {...(reinvestissement && { fixe: { reinvestissement } })} champs={[
+      { nom: 'investisseur', label: 'Investisseur', type: 'choix', options: investisseurs.map((i) => ({ valeur: i.id, label: i.nom })), ...(investisseur && { valeur: investisseur }) },
       { nom: 'plaque', label: 'Plaque' },
       { nom: 'chassis', label: 'Numéro de châssis' },
       { nom: 'marque', label: 'Marque' },

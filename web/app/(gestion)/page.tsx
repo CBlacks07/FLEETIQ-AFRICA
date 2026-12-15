@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AjouterMoto, EncaisserEspeces } from '@/composants/actions-rapides';
+import { PropositionsReinvestir } from '@/composants/reinvestir';
 import { JournalCourt, STATUTS_MOTO, Vide } from '@/composants/affichage';
 import { GraphiqueEncaissements } from '@/composants/graphique-encaissements';
 import { Icone, type NomIcone } from '@/composants/icone';
@@ -7,7 +8,7 @@ import { ChampRecherche } from '@/composants/recherche';
 import { BlocPrevision, LienMoto, TYPES_SIGNALEMENT } from '@/composants/suivi';
 import { api } from '@/lib/api';
 import { fcfa, prenom } from '@/lib/format';
-import type { AReverser, Caisse, Conducteur, Investisseur, MotoAvecInvestisseur, StatutMoto, Tableau as TableauDeBord } from '@/lib/types';
+import type { AReverser, Caisse, Conducteur, Investisseur, MotoAvecInvestisseur, Reinvestissement, StatutMoto, Tableau as TableauDeBord } from '@/lib/types';
 
 export const metadata = { title: 'Accueil' };
 
@@ -49,6 +50,8 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
     api<TableauDeBord>('tableau'), api<Caisse>('caisse'), api<MotoAvecInvestisseur[]>('motos'), api<Investisseur[]>('investisseurs'),
     api<Conducteur[]>('conducteurs'), api<AReverser[]>('a-reverser'), api<{ nom: string }>('auth/moi'),
   ]);
+  // Un serveur pas encore relancé ne connaît pas les réinvestissements : l'accueil s'affiche quand même
+  const reinvestir = await api<Reinvestissement[]>('reinvestissements').catch(() => []);
   const { semaine, reversements, retards } = t;
   const debut = new Date(semaine.debut);
   const taux = semaine.tauxRecouvrement ?? 0;
@@ -150,6 +153,8 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
           ) : <Vide icone="valide">Rien d’urgent. Tout est à jour.</Vide>}
         </section>
       </div>
+
+      {reinvestir.length > 0 && <PropositionsReinvestir liste={reinvestir} investisseurs={investisseurs} />}
 
       {(t.echeances.length > 0 || t.signalements.length > 0) && (
         <section className="bloc">

@@ -432,6 +432,19 @@ export interface ModeleMessage {
   modifie: { le: string; par: string } | null;
 }
 
+// Fin de contrat : la proposition de financer une nouvelle moto
+export interface Reinvestissement {
+  id: string;
+  statut: 'a_proposer' | 'propose' | 'interesse' | 'pas_maintenant';
+  soldeLe: string;
+  proposeLe: string | null;
+  reponseLe: string | null;
+  investisseur: { id: string; nom: string; telephone: string };
+  plaque: string;
+  conducteur: string;
+  gain: number;
+}
+
 export interface Parametres {
   montantTotal: number;
   montantHebdo: number;

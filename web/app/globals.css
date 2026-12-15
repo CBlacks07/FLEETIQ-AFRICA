@@ -981,3 +981,15 @@ dialog.fenetre-recherche { width: min(36rem, calc(100vw - 1.5rem)); align-self: 
 .modele-apercu { display: grid; gap: 0.5rem; font-size: 0.875rem; }
 .modele-apercu .attention { color: var(--jaune-texte); font-weight: 600; }
 .modele .actions .pousse { margin-left: auto; }
+
+/* Réinvestir après un contrat soldé */
+.reinvestir { display: grid; gap: 0.625rem; }
+.reinvestir li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem 0.875rem; align-items: start; padding: 0.875rem; border: 1px solid var(--ligne); border-radius: 10px; }
+.reinvestir li > div:first-of-type { display: grid; gap: 0.375rem; justify-items: start; line-height: 1.4; }
+.reinvestir li > .actions { grid-column: 2; }
+@media (min-width: 64rem) {
+  .reinvestir li { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+  .reinvestir li > .actions { grid-column: auto; justify-content: flex-end; max-width: 30rem; }
+}
+.proposition { border: 1.5px solid var(--jaune); background: var(--jaune-pale); }
+.proposition .actions .bouton { flex: 1 1 10rem; }

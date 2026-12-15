@@ -9,6 +9,7 @@ import { Moi, Roles, type Role, type Session } from './auth.js';
 import { Bd, type Requeteur } from './bd.js';
 import { ajouterEtape } from './candidatures.js';
 import { ecrire } from './messages.js';
+import { fermerReinvestissement } from './reinvestissements.js';
 import { fcfa, Identifiant, instant, jour, journaliser, montant, montantOuTexte, notifier, telephone, texte, Valider } from './commun.js';
 import { horloge } from './config.js';
 import { fiabilite, incidentsPourFiabilite } from './analyses.js';
@@ -84,6 +85,8 @@ export const nouvelleMoto = z.object({
   prixAchat: montantOuTexte.default(1_300_000),
   investisseur: z.uuid(),
   gpsId: texte.optional(),
+  // La moto achetée suite à une proposition de réinvestissement
+  reinvestissement: z.uuid().optional(),
 });
 const nouveauContrat = z.object({
   moto: z.uuid(),
@@ -330,6 +333,7 @@ export class GestionController {
       const id = await insererMoto(q, b);
       await this.ajouterPhotos(q, id, await enregistrer(q));
       await journaliser(q, s.id, 'moto_creee', { moto: id, investisseur: b.investisseur, details: { plaque: b.plaque, prix: b.prixAchat } });
+      if (b.reinvestissement) await fermerReinvestissement(q, b.reinvestissement, b.investisseur, id);
       return { id };
     }), true);
   }

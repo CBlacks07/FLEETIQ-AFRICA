@@ -14,6 +14,7 @@ import { config, horloge } from './config.js';
 import { chargerMotos, estEnCours, type ContratCalcule, type Mode, type MotoCalculee } from './etats.js';
 import { avecFichier, UN_FICHIER } from './fichiers.js';
 import { ecrire } from './messages.js';
+import { annulerReinvestissement, ouvrirReinvestissement } from './reinvestissements.js';
 
 const NOM_MODE: Record<Mode, string> = { yas: 'YAS', flooz: 'Flooz', especes: 'espèces' };
 const JOUR = 86_400_000;
@@ -55,10 +56,12 @@ export async function actualiser(q: Requeteur, motoId: string, auteur: string | 
       await notifier(q, c.conducteur.id, 'Contrat soldé', await ecrire(q, 'contrat_solde', { plaque: moto.plaque, nom: c.conducteur.nom }), { sms: true });
       await notifier(q, moto.investisseur.id, 'Contrat soldé', `Le contrat de la moto ${moto.plaque} est entièrement payé.`);
       const reste = c.etat.surplus > 0 ? ` Surplus à rendre au conducteur : ${fcfa(c.etat.surplus)}.` : '';
-      await notifierGestionnaire(q, 'Contrat soldé', `${moto.plaque}, ${c.conducteur.nom}.${reste}`);
+      await ouvrirReinvestissement(q, c.id, moto.investisseur.id, moto.id);
+      await notifierGestionnaire(q, 'Contrat soldé', `${moto.plaque}, ${c.conducteur.nom}.${reste} Proposez à ${moto.investisseur.nom} de financer une nouvelle moto, depuis l'accueil.`);
     } else if (c.statut === 'solde' && !c.etat.solde) {
       await q.query("UPDATE contrat SET statut = 'actif' WHERE id = $1", [c.id]);
       await journaliser(q, auteur, 'contrat_rouvert', trace);
+      await annulerReinvestissement(q, c.id);
     }
   }
   return (await chargerMotos(q, { moto: motoId }, maintenant))[0]!;

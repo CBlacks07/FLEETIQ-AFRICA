@@ -92,6 +92,15 @@ export const MODELES = {
     },
     obligatoires: ['mois'],
   },
+  reinvestir: {
+    nom: "Proposition de réinvestir", pour: "investisseur", quand: "Quand vous proposez une nouvelle moto à un investisseur dont le contrat est soldé",
+    texte: "Fleetiq Africa : la moto {plaque} est entièrement payée, elle vous a rapporté {gain}. Financer une nouvelle moto ? Répondez dans l'application.",
+    variables: {
+      plaque: { sens: "Plaque de la moto soldée", exemple: "TG-1234-AB" }, gain: { sens: "Ce que la moto lui a rapporté", exemple: "2 125 000 F" },
+      nom: { sens: "Nom de l’investisseur", exemple: "Afi Dogbe" },
+    },
+    obligatoires: [],
+  },
   bienvenue: {
     nom: 'Bienvenue', pour: 'tous', quand: 'Quand vous créez un compte',
     texte: 'Votre compte est créé. Connectez-vous avec votre numéro de téléphone et un code SMS.',

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Accuse } from '@/composants/accuse';
 import { Chiffres, StatutDeMoto, Vide } from '@/composants/affichage';
 import { Icone } from '@/composants/icone';
+import { RepondreReinvestir } from '@/composants/reinvestir';
 import { api } from '@/lib/api';
 import { date, fcfa, MODES, moisAbrege, prenom } from '@/lib/format';
 import type { Frequence, Reversement, SemaineMoto, TableauInvestisseur } from '@/lib/types';
@@ -32,7 +33,10 @@ function ParMois({ liste }: { liste: TableauInvestisseur['parMois'] }) {
 }
 
 export default async function Accueil() {
-  const [t, moi] = await Promise.all([api<TableauInvestisseur>('investisseur/tableau'), api<{ nom: string }>('auth/moi')]);
+  const [t, moi, offre] = await Promise.all([
+    api<TableauInvestisseur>('investisseur/tableau'), api<{ nom: string }>('auth/moi'),
+    api<{ proposition: { id: string; plaque: string; gain: number } | null }>('investisseur/reinvestissement').catch(() => ({ proposition: null })),
+  ]);
   const dernier = t.dernierReversement;
   const retour = t.retourInvestissement;
   const enAttente = Math.max(t.resteARecevoir, 0);
@@ -52,6 +56,8 @@ export default async function Accueil() {
           <div><dt>Prochain reversement</dt><dd>{fcfa(enAttente)}</dd><dd className="petit">{enAttente ? `En attente. ${RYTHME[t.frequence]}.` : RYTHME[t.frequence]}</dd></div>
         </dl>
       </section>
+
+      {offre.proposition && <RepondreReinvestir p={offre.proposition} />}
 
       <div className="colonnes">
         <section className="bloc">

@@ -1176,3 +1176,47 @@ test('signalement : le conducteur envoie un problème, le gestionnaire le valide
   assert.ok(notes.includes('Signalement pris en compte') && notes.includes('Signalement non retenu'));
   assert.equal((await ok('patron', 'GET', '/tableau')).signalements.filter((x: { plaque: string }) => x.plaque === 'TG-SUIVI').length, 0);
 });
+
+test('fin de contrat : proposition de réinvestir, réponse de l’investisseur, nouvelle moto', async () => {
+  aller('2028-04-03T10:00');
+  ids.cond9 = (await ok('patron', 'POST', '/conducteurs', { nom: 'Conducteur Solde', telephone: '91000009' })).id;
+  const moto = (await ok('patron', 'POST', '/motos', {
+    plaque: 'TG-SOLDE', chassis: 'CH-SOLDE', marque: 'Haojue', modele: 'Cargo', dateAchat: '2028-03-01', investisseur: ids.inv1,
+  })).id;
+  const contrat = (await ok('patron', 'POST', '/contrats', { moto, conducteur: ids.cond9, premiereEcheance: '2028-04-08', montantTotal: 20_000, montantHebdo: 10_000 })).id;
+  await ok('patron', 'PATCH', `/conducteurs/${ids.cond9}/especes`, { autorisees: true, motif: 'Test' });
+  const liste = async () => (await ok('patron', 'GET', '/reinvestissements')).filter((x: { plaque: string }) => x.plaque === 'TG-SOLDE');
+  assert.deepEqual(await liste(), []);
+
+  // Tout payé : la proposition attend le gestionnaire
+  await ok('agent', 'POST', '/paiements/especes', { id: randomUUID(), contrat, montant: 20_000 });
+  const [r] = await liste();
+  assert.equal(r.statut, 'a_proposer');
+  assert.equal(r.plaque, 'TG-SOLDE');
+  assert.ok(r.gain > 0 && r.gain <= 20_000);
+  assert.equal((await ok('inv1', 'GET', '/investisseur/reinvestissement')).proposition, null, 'rien tant que le gestionnaire n’a pas proposé');
+
+  const { message } = await ok('patron', 'POST', `/reinvestissements/${r.id}/proposer`);
+  assert.match(message, /TG-SOLDE est entièrement payée/);
+  assert.ok(sms.some((x) => x.tel === '+22890000001' && x.message === message));
+  assert.equal((await appeler('patron', 'POST', `/reinvestissements/${r.id}/proposer`)).statut, 409, 'pas deux fois');
+
+  // L'investisseur dit oui : le gestionnaire est prévenu
+  const p = (await ok('inv1', 'GET', '/investisseur/reinvestissement')).proposition;
+  assert.equal(p.id, r.id);
+  assert.equal((await appeler('inv1', 'POST', `/investisseur/reinvestissement/${randomUUID()}`, { interesse: true })).statut, 404);
+  await ok('inv1', 'POST', `/investisseur/reinvestissement/${r.id}`, { interesse: true });
+  assert.equal((await appeler('inv1', 'POST', `/investisseur/reinvestissement/${r.id}`, { interesse: false })).statut, 409);
+  assert.equal((await liste())[0].statut, 'interesse');
+  const { rows: [n] } = await bd.query("SELECT sms FROM notification WHERE titre = 'Réinvestissement : oui'");
+  assert.equal(n.sms, true);
+
+  // La nouvelle moto ferme la proposition
+  await ok('patron', 'POST', '/motos', {
+    plaque: 'TG-NOUV', chassis: 'CH-NOUV', marque: 'Haojue', modele: 'Cargo', dateAchat: '2028-04-03', investisseur: ids.inv1, reinvestissement: r.id,
+  });
+  assert.deepEqual(await liste(), []);
+  const { rows: [fin] } = await bd.query('SELECT statut, nouvelle_moto FROM reinvestissement WHERE id = $1', [r.id]);
+  assert.equal(fin.statut, 'nouvelle_moto');
+  assert.ok(fin.nouvelle_moto);
+});
