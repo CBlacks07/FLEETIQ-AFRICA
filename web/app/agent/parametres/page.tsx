@@ -1,3 +1,4 @@
+import { CetAppareil } from '@/composants/application';
 import { MesAppareils } from '@/composants/mes-appareils';
 import { api } from '@/lib/api';
 import { telephone } from '@/lib/format';
@@ -22,6 +23,7 @@ export default async function Parametres() {
         </dl>
       </section>
       <MesAppareils retour="/agent/parametres" />
+      <CetAppareil />
     </>
   );
 }

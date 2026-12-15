@@ -1003,3 +1003,13 @@ dialog.fenetre-recherche { width: min(36rem, calc(100vw - 1.5rem)); align-self: 
 .signature-faite { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
 .signature-faite h2 { margin: 0 0 0.25rem; }
 .signature-faite .bouton { grid-column: 1 / -1; justify-self: start; }
+
+/* Application et notifications, dans les Paramètres */
+.ligne-reglage { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; padding-top: 1rem; border-top: 1px solid var(--ligne); }
+.ligne-reglage:first-of-type { border-top: 0; padding-top: 0; }
+.ligne-reglage > div { display: grid; gap: 0.125rem; }
+.ligne-reglage .en-ligne { display: flex; gap: 0.5rem; }
+@media (max-width: 30rem) {
+  .ligne-reglage { grid-template-columns: auto minmax(0, 1fr); }
+  .ligne-reglage > .bouton, .ligne-reglage > .en-ligne { grid-column: 2; justify-self: start; }
+}

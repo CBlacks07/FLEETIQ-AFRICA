@@ -9,6 +9,7 @@ import { echeancesParc } from './historique-moto.js';
 import { remplir, texteModele } from './messages.js';
 import { sommesQuiAttendent } from './attente.js';
 import { envoyerRelevesDuMois } from './releves.js';
+import { Push } from './push.js';
 import { Sms } from './sms.js';
 
 const JOUR = 86_400_000;
@@ -45,7 +46,7 @@ const PLANNING = [
 export class Taches {
   private readonly log = new Logger('Tâches');
   private envoiEnCours = false;
-  constructor(private readonly bd: Bd, private readonly sms: Sms) {}
+  constructor(private readonly bd: Bd, private readonly sms: Sms, private readonly push: Push) {}
 
   @Cron('0 9 * * 5', LOME)
   rappelVendredi() { return this.rappeler(); }
@@ -189,7 +190,17 @@ export class Taches {
         await this.bd.pool.query('UPDATE tache_passage SET le = $2 WHERE nom = $1', [t.nom, pris.avant]);
       }
     }
-    await this.envoyerSms();
+    await this.envoyerAvis();
+  }
+
+  // SMS et notifications push en attente
+  async envoyerAvis() {
+    await Promise.all([this.envoyerSms(), this.push.envoyerEnAttente()]);
+  }
+
+  @Interval(10_000)
+  async envoyerPush() {
+    await this.push.envoyerEnAttente();
   }
 
   @Interval(10_000)

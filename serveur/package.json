@@ -34,6 +34,7 @@
     "read-excel-file": "^9.3.25",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "web-push": "^3.6.7",
     "write-excel-file": "^4.1.10",
     "zod": "^4.6.7"
   },
@@ -43,6 +44,7 @@
     "@types/node": "^22.20.7",
     "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.23.1",
+    "@types/web-push": "^3.6.4",
     "typescript": "5.9"
   }
 }

@@ -31,6 +31,7 @@ import { SignalementsController } from './signalements.js';
 import { Sms } from './sms.js';
 import { Taches, TachesController } from './taches.js';
 import { EnvoiImmediat } from './envoi-immediat.js';
+import { Push, PushController } from './push.js';
 import {
   NotificationsController, VuesConducteurController, VuesEquipeController, VuesGestionnaireController, VuesInvestisseurController,
 } from './vues.js';
@@ -47,11 +48,11 @@ const EN_LIGNE = Boolean(process.env.VERCEL);
   controllers: [
     AuthController, InscriptionController, CandidatController, CandidaturesController,
     AppareilsController, TachesController, ImportController, ExportsController, SignatureController, EffacementController, EffacementPersonneController, EnvoiRelevesController, ReinvestissementsController, ReinvestissementInvestisseurController, MessagesController, RelancesController, NavigationController, GestionController, HistoriqueMotoController, SignalementsController, ModeleContratController, ProfilController, PaiementsController, ReversementsController, VuesGestionnaireController,
-    VuesEquipeController, VuesInvestisseurController, VuesConducteurController, NotificationsController,
+    VuesEquipeController, VuesInvestisseurController, VuesConducteurController, NotificationsController, PushController,
     ...(config.AGREGATEUR === 'simule' ? [SimulateurController] : []),
   ],
   providers: [
-    Bd, Sms, Auth, Paiements, Taches,
+    Bd, Sms, Push, Auth, Paiements, Taches,
     { provide: APP_GUARD, useClass: Limite },
     { provide: APP_GUARD, useClass: Garde },
     { provide: APP_INTERCEPTOR, useClass: EnvoiImmediat },

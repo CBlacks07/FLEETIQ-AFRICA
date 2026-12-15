@@ -7,6 +7,10 @@ const config: NextConfig = {
   experimental: { turbopackFileSystemCacheForDev: false },
   async headers() {
     return [{
+      // Le service worker doit toujours être relu, pour que les mises à jour arrivent
+      source: '/sw.js',
+      headers: [{ key: 'Cache-Control', value: 'no-cache' }],
+    }, {
       source: '/:path*',
       headers: [
         { key: 'X-Frame-Options', value: 'DENY' },

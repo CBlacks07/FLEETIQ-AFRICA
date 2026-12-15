@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Action } from '@/composants/action';
 import { Chiffres, Entete, Telephone, Vide } from '@/composants/affichage';
+import { CetAppareil } from '@/composants/application';
 import { MesAppareils } from '@/composants/mes-appareils';
 import { SimulateurContrat } from '@/composants/simulateur-contrat';
 import { Tableau } from '@/composants/tableau';
@@ -22,6 +23,7 @@ export default async function PageParametres() {
     <>
       <Entete titre="Paramètres" />
       <MesAppareils retour="/parametres" />
+      <CetAppareil />
       <section className="bloc">
         <div className="bloc-titre">
           <h2>Nouveaux contrats</h2>

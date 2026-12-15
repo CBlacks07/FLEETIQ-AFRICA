@@ -2,6 +2,7 @@ import '@fontsource-variable/inter';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { PreparerApplication } from '@/composants/application';
 import { Avis } from '@/composants/avis';
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ export default function Racine({ children }: { children: ReactNode }) {
         {essai && <p className="bandeau-essai" role="note">Site d’essai : SMS simulés, aucun vrai paiement. N’y mettez aucune vraie donnée.</p>}
         {children}
         <Avis />
+        <PreparerApplication />
       </body>
     </html>
   );

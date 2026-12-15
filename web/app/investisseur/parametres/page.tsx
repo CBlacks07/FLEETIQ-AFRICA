@@ -1,4 +1,5 @@
 import { MesDonnees } from '@/composants/effacement';
+import { CetAppareil } from '@/composants/application';
 import { MesAppareils } from '@/composants/mes-appareils';
 import { MonProfil } from '@/composants/mon-profil';
 
@@ -9,6 +10,7 @@ export default function Parametres() {
     <>
       <MonProfil />
       <MesAppareils retour="/investisseur/parametres" />
+      <CetAppareil />
       <MesDonnees />
     </>
   );

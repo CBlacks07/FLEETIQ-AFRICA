@@ -1,5 +1,10 @@
 // Le téléphone reste reconnu, sauf si on demande à l'oublier
 export async function quitter(oublier = false) {
+  // Cet appareil cesse de recevoir les notifications de ce compte
+  try {
+    const r = await navigator.serviceWorker?.getRegistration();
+    await (await r?.pushManager.getSubscription())?.unsubscribe();
+  } catch { /* pas de notifications sur cet appareil */ }
   await fetch(`/api/connexion${oublier ? '?oublier=1' : ''}`, { method: 'DELETE' });
   window.location.assign('/connexion');
 }

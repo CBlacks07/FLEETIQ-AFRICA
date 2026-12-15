@@ -22,12 +22,14 @@ const { horloge } = await import('../src/config.js');
 const { Sms } = await import('../src/sms.js');
 const { Taches } = await import('../src/taches.js');
 const { signer } = await import('../src/paiements.js');
+const { Push } = await import('../src/push.js');
 
 const MOT_DE_PASSE = 'un bon mot de passe';
 let app: INestApplication;
 let base = '';
 let bd: pg.Client;
 const sms: { tel: string; message: string }[] = [];
+const pushs: { endpoint: string; titre: string; message: string; lien: string }[] = [];
 const jetons: Record<string, string> = {};
 const ids: Record<string, string> = {};
 
@@ -103,6 +105,8 @@ before(async () => {
   aller('2026-11-28T08:00');
   app = await creerApp({ silencieux: true });
   app.get(Sms).envoyer = async (tel: string, message: string) => { sms.push({ tel, message }); };
+  // Un appareil « perime » n'existe plus chez le navigateur
+  app.get(Push).envoyer = async (a, avis) => { pushs.push({ endpoint: a.endpoint, ...avis }); return !a.endpoint.includes('perime'); };
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
@@ -1340,4 +1344,32 @@ test('recette 15.1 : paiement Flooz confirmé, reçu SMS parti aussitôt, mêmes
     assert.deepEqual([t.sommesReglees, ligne.reverse], [r.total, r.total], inv);
     assert.equal(t.resteARecevoir, ligne.aReverser, inv);
   }
+});
+
+test("notifications push : l'appareil s'abonne, reçoit les avis, et plus rien après la déconnexion", async () => {
+  const { cle } = await ok('inv1', 'GET', '/push/cle');
+  assert.ok(cle, 'clé publique donnée au navigateur');
+  const appareil = (nom: string) => ({ endpoint: `https://push.exemple/${nom}`, keys: { p256dh: 'cle-' + nom, auth: 'auth-' + nom } });
+  assert.equal((await appeler('inv1', 'POST', '/push/abonnement', { ...appareil('a'), endpoint: 'http://push.exemple/a' })).statut, 400);
+  await ok('inv1', 'POST', '/push/abonnement', appareil('telephone'));
+  await ok('inv1', 'POST', '/push/abonnement', appareil('perime'));
+  await ok('inv1', 'POST', '/push/essai', { endpoint: appareil('telephone').endpoint });
+  assert.deepEqual(pushs.at(-1), { endpoint: 'https://push.exemple/telephone', titre: 'Fleetiq Africa', message: 'Les notifications sont activées sur cet appareil.', lien: '/investisseur/notifications' });
+  assert.equal((await appeler('inv2', 'POST', '/push/essai', { endpoint: appareil('telephone').endpoint })).statut, 404, "pas l'appareil d'un autre");
+
+  // Un avis pour l'investisseur part vers ses appareils dès l'action suivante ; l'appareil disparu est oublié
+  const avant = pushs.length;
+  await bd.query("INSERT INTO notification (utilisateur, titre, message) VALUES ($1, 'Reversement confirmé', 'Vous avez reçu 22 500 F.')", [ids.inv1]);
+  await ok('inv1', 'POST', '/push/essai', { endpoint: appareil('telephone').endpoint });
+  const partis = pushs.slice(avant).filter((p) => p.titre === 'Reversement confirmé').map((p) => p.endpoint).sort();
+  assert.deepEqual(partis, ['https://push.exemple/perime', 'https://push.exemple/telephone']);
+  const restants = async () => (await bd.query('SELECT endpoint FROM abonnement_push WHERE utilisateur = $1', [ids.inv1])).rows.map((x) => x.endpoint);
+  assert.deepEqual(await restants(), ['https://push.exemple/telephone']);
+  // Un avis ne part qu'une fois
+  await ok('inv1', 'POST', '/push/essai', { endpoint: appareil('telephone').endpoint });
+  assert.equal(pushs.filter((p) => p.titre === 'Reversement confirmé').length, 2);
+
+  // À la déconnexion, l'appareil ne reçoit plus rien
+  await ok('inv1', 'POST', '/auth/deconnexion', {});
+  assert.deepEqual(await restants(), []);
 });
