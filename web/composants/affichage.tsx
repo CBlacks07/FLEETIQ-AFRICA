@@ -4,6 +4,7 @@ import { date, dateHeure, fcfa, mois, MODES, telephone } from '@/lib/format';
 import type { ContratGenere, Echeance, LigneJournal, Mode, Moto, StatutMoto } from '@/lib/types';
 import { Vignette } from './galerie';
 import { Icone, type NomIcone } from './icone';
+import { VoirPlus } from './onglets';
 
 export function Retour({ lien, children }: { lien: string; children: ReactNode }) {
   return <Link className="retour" href={lien}><Icone nom="retour" />{children}</Link>;
@@ -164,17 +165,18 @@ function resumeComptes(c: unknown) {
   return liste.filter(Boolean).join(', ') + (x.titulaire ? ` (au nom de ${x.titulaire})` : '');
 }
 
-export function Journal({ lignes }: { lignes: LigneJournal[] }) {
+export function Journal({ lignes, max = Infinity }: { lignes: LigneJournal[]; max?: number }) {
   if (!lignes.length) return <Vide icone="journal">Rien à afficher.</Vide>;
   return (
+    <VoirPlus total={lignes.length} max={max}>
     <ul className="journal">
-      {lignes.map((l) => {
+      {lignes.map((l, n) => {
         const { montant, total, mode, motif, note, message, reponse, nom } = l.details;
         const somme = typeof montant === 'number' ? montant : total;
         const qui = [l.plaque, l.conducteur, l.investisseur && `investisseur ${l.investisseur}`].filter(Boolean).join(', ');
         const commentaire = [motif, note, message, reponse].find((x) => typeof x === 'string') as string | undefined;
         return (
-          <li key={l.id}>
+          <li key={l.id} className={n >= max ? 'en-plus' : undefined}>
             <Pastille action={l.action} />
             <div>
               <div className="bloc-titre">
@@ -192,6 +194,7 @@ export function Journal({ lignes }: { lignes: LigneJournal[] }) {
         );
       })}
     </ul>
+    </VoirPlus>
   );
 }
 

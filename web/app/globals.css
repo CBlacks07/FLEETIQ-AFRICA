@@ -1013,3 +1013,34 @@ dialog.fenetre-recherche { width: min(36rem, calc(100vw - 1.5rem)); align-self: 
   .ligne-reglage { grid-template-columns: auto minmax(0, 1fr); }
   .ligne-reglage > .bouton, .ligne-reglage > .en-ligne { grid-column: 2; justify-self: start; }
 }
+
+/* Fiches : onglets, menu des actions, listes courtes */
+.onglets { display: flex; gap: 0.25rem; overflow-x: auto; border-bottom: 1px solid var(--ligne); margin-top: -0.25rem; scrollbar-width: none; }
+.onglets a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.875rem; padding: 0 0.875rem; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--texte-doux); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.onglets a:hover { color: var(--encre); }
+.onglets a[aria-current] { color: var(--texte); border-bottom-color: var(--encre); }
+.onglets .compte { min-width: 1.5rem; padding: 0.0625rem 0.4375rem; border-radius: 999px; background: var(--encre-pale); color: var(--encre); font-size: 0.8125rem; line-height: 1.4; text-align: center; font-variant-numeric: tabular-nums; }
+.onglets .compte.alerte { background: var(--rouge-pale); color: var(--rouge); }
+@media (min-width: 80.0625rem) { .onglets { position: sticky; top: 0; z-index: 3; background: var(--fond); } }
+.menu-actions { position: relative; }
+.menu-actions > .bouton .icone { width: 1rem; height: 1rem; }
+.menu-actions > .bouton[aria-expanded='true'] .icone { transform: rotate(180deg); }
+.menu-actions-liste { position: absolute; top: calc(100% + 0.375rem); right: 0; z-index: 5; min-width: min(18rem, calc(100vw - 2rem)); display: grid; gap: 0.125rem; padding: 0.375rem; background: var(--papier); border-radius: 10px; box-shadow: 0 0 0 1px rgb(11 59 47 / 0.08), 0 10px 28px rgb(11 59 47 / 0.18); }
+.menu-actions-liste .bouton { justify-content: flex-start; width: 100%; min-height: 2.75rem; border-color: transparent; background: none; font-size: 0.9375rem; font-weight: 500; color: var(--texte); }
+.menu-actions-liste .bouton .icone { color: var(--encre); }
+.menu-actions-liste .bouton:hover { background: var(--encre-pale); border-color: transparent; }
+.menu-actions-danger { display: grid; gap: 0.125rem; margin-top: 0.25rem; padding-top: 0.375rem; border-top: 1px solid var(--ligne); }
+.menu-actions-danger:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.menu-actions-danger .bouton, .menu-actions-danger .bouton .icone { color: var(--rouge); }
+.menu-actions-danger .bouton:hover { background: var(--rouge-pale); }
+.liste-courte { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.liste-courte:not(:has(> .voir-plus[open])) .en-plus { display: none; }
+.voir-plus summary { list-style: none; justify-self: start; display: inline-flex; align-items: center; min-height: 2.75rem; }
+.voir-plus summary::-webkit-details-marker { display: none; }
+.voir-plus[open] .ferme, .voir-plus:not([open]) .ouvert { display: none; }
+@media (max-width: 40rem) {
+  .entete > .actions > .menu-actions { flex: 1 1 auto; }
+  .menu-actions > .bouton { width: 100%; }
+  /* Les onglets qui ne tiennent pas s'effacent sur le bord : on devine qu'il y en a d'autres */
+  .onglets { mask-image: linear-gradient(to right, #000 82%, transparent); padding-right: 2rem; }
+}

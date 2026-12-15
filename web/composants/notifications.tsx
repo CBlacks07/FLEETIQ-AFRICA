@@ -4,12 +4,14 @@ import { api } from '@/lib/api';
 import { dateHeure } from '@/lib/format';
 import type { Notification } from '@/lib/types';
 import { Icone } from './icone';
+import { VoirPlus } from './onglets';
 
 export function Messages({ liste }: { liste: Notification[] }) {
   return (
+    <VoirPlus total={liste.length} max={10}>
     <ul className="journal">
-      {liste.map((n) => (
-        <li key={n.id}>
+      {liste.map((n, i) => (
+        <li key={n.id} className={i >= 10 ? 'en-plus' : undefined}>
           <span className={`pastille ${/annul|retard|pénalité|problème|coup/i.test(n.titre) ? 'mauvais' : ''}`}><Icone nom={/paiement|reversement|remise|espèces/i.test(n.titre) ? 'billet' : 'message'} /></span>
           <div>
             <div className="bloc-titre"><strong>{n.titre}</strong>{!n.lu && <span className="statut attention">Nouveau</span>}</div>
@@ -19,6 +21,7 @@ export function Messages({ liste }: { liste: Notification[] }) {
         </li>
       ))}
     </ul>
+    </VoirPlus>
   );
 }
 

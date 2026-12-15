@@ -69,7 +69,7 @@ export default async function PageJournal({ searchParams }: { searchParams: Prom
       <section className="bloc">
         {filtre && !lignes.length
           ? <p className="doux">Rien dans le journal pour ces filtres.</p>
-          : <Journal lignes={lignes} />}
+          : <Journal lignes={lignes} max={10} />}
         {lignes.length === LIMITE && <p><Link className="bouton" href={`/journal?${suite}`}>Voir plus ancien</Link></p>}
       </section>
     </>
