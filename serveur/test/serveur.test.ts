@@ -495,7 +495,31 @@ test('candidature : du dossier au contrat signé', async () => {
     ['Koffi Candidat', 'Ama Garante', 'TG-MOTO3', 'deux millions cinq cent mille', '100', '04/12/2027']);
 
   assert.equal((await appeler('patron', 'POST', `/candidatures/${ids.cand}/signer`, {})).statut, 400);
-  await ok('patron', 'POST', `/candidatures/${ids.cand}/signer`, unFichier('contrat', JPEG, { premiereEcheance: '2027-12-04' }));
+  // A12 : le candidat lit et signe sur son téléphone, avec un code SMS
+  const e = await ok('cand', 'GET', '/signature');
+  assert.deepEqual([e.contrat.id, e.contrat.numero, e.contrat.signeLe], [g.id, g.numero, null]);
+  const lire = await fetch(`${base}/signature/${g.id}/pdf`, { headers: { authorization: `Bearer ${jetons.cand}` } });
+  assert.equal(lire.headers.get('content-type'), 'application/pdf');
+  assert.equal((await appeler('cand2', 'GET', `/signature/${g.id}/pdf`)).statut, 404, 'pas le contrat d\'un autre');
+  await ok('cand', 'POST', `/signature/${g.id}/code`);
+  assert.equal((await appeler('cand', 'POST', `/signature/${g.id}/code`)).statut, 429, 'un code par minute');
+  const code = /(\d{6})/.exec(sms.findLast((x) => x.message.includes('code pour signer'))!.message)![1]!;
+  const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  const faux = code === '000000' ? '111111' : '000000';
+  const rate = await appeler('cand', 'POST', `/signature/${g.id}`, { code: faux, lu: true, image: PNG });
+  assert.deepEqual([rate.statut, rate.corps.message], [400, 'Code incorrect. Encore 4 essais.']);
+  assert.equal((await appeler('cand', 'POST', `/signature/${g.id}`, { code, lu: false, image: PNG })).statut, 400, 'il faut avoir lu');
+  assert.equal((await appeler('cand', 'POST', `/signature/${g.id}`, { code, lu: true, image: 'data:image/png;base64,AAAA' })).statut, 400);
+  await ok('cand', 'POST', `/signature/${g.id}`, { code, lu: true, image: PNG });
+  assert.ok((await ok('cand', 'GET', '/signature')).contrat.signeLe);
+  const { rows: [sig] } = await bd.query('SELECT empreinte, telephone FROM signature_contrat WHERE genere = $1', [g.id]);
+  assert.match(sig.empreinte, /^[0-9a-f]{64}$/);
+  await assert.rejects(bd.query("UPDATE signature_contrat SET empreinte = 'x' WHERE genere = $1", [g.id]), /protégée/);
+  assert.ok((await ok('patron', 'GET', `/contrats-generes?conducteur=${ids.cand}`))[0].signeTelephone.le);
+  const signe = await fetch(`${base}/signature/${g.id}/pdf`, { headers: { authorization: `Bearer ${jetons.cand}` } });
+  assert.ok((await signe.arrayBuffer()).byteLength > 5000);
+  // Le gestionnaire active le contrat sans photo du papier
+  await ok('patron', 'POST', `/candidatures/${ids.cand}/signer`, { premiereEcheance: '2027-12-04' });
   assert.equal((await ok('patron', 'GET', `/contrats-generes?conducteur=${ids.cand}`))[0].signe, true, 'le contrat garde le PDF signé');
   const a = await ok('cand', 'GET', '/conducteur/accueil');
   assert.deepEqual([a.contrat.statut, a.moto.plaque, a.echeances.length], ['actif', 'TG-MOTO3', 100]);

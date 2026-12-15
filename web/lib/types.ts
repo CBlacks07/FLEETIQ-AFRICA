@@ -327,6 +327,12 @@ export type StatutCandidature = 'brouillon' | 'envoyee' | 'en_examen' | 'complem
 export type TypePiece = 'visage' | 'identite_recto' | 'identite_verso' | 'permis' | 'garant';
 export interface Piece { type: TypePiece; fichier: string; pdf: boolean }
 
+// A12 : le contrat préparé que le conducteur peut signer sur son téléphone
+export interface ContratASigner {
+  id: string; numero: string; plaque: string; signeLe: string | null;
+  montantHebdo: string | null; semaines: string | null; debut: string | null;
+}
+
 export interface Candidature {
   statut: StatutCandidature;
   envoyeeLe: string | null;
@@ -560,6 +566,8 @@ export interface ContratGenere {
   premiereEcheance: string;
   // Déjà rattaché à un contrat signé
   signe: boolean;
+  // A12 : signé par le conducteur sur son téléphone
+  signeTelephone: { le: string; document: string } | null;
 }
 
 export interface FicheConducteur extends Personne {

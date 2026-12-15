@@ -15,6 +15,7 @@ import { HistoriqueMotoController } from './historique-moto.js';
 import { EnvoiRelevesController } from './envoi-releves.js';
 import { EffacementController, EffacementPersonneController } from './effacement.js';
 import { ExportsController } from './exports.js';
+import { SignatureController } from './signature.js';
 import { ReinvestissementInvestisseurController, ReinvestissementsController } from './reinvestissements.js';
 import { MessagesController } from './messages.js';
 import { ImportController } from './import-excel.js';
@@ -44,7 +45,7 @@ const EN_LIGNE = Boolean(process.env.VERCEL);
   ],
   controllers: [
     AuthController, InscriptionController, CandidatController, CandidaturesController,
-    AppareilsController, TachesController, ImportController, ExportsController, EffacementController, EffacementPersonneController, EnvoiRelevesController, ReinvestissementsController, ReinvestissementInvestisseurController, MessagesController, RelancesController, NavigationController, GestionController, HistoriqueMotoController, SignalementsController, ModeleContratController, ProfilController, PaiementsController, ReversementsController, VuesGestionnaireController,
+    AppareilsController, TachesController, ImportController, ExportsController, SignatureController, EffacementController, EffacementPersonneController, EnvoiRelevesController, ReinvestissementsController, ReinvestissementInvestisseurController, MessagesController, RelancesController, NavigationController, GestionController, HistoriqueMotoController, SignalementsController, ModeleContratController, ProfilController, PaiementsController, ReversementsController, VuesGestionnaireController,
     VuesEquipeController, VuesInvestisseurController, VuesConducteurController, NotificationsController,
     ...(config.AGREGATEUR === 'simule' ? [SimulateurController] : []),
   ],

@@ -995,3 +995,11 @@ dialog.fenetre-recherche { width: min(36rem, calc(100vw - 1.5rem)); align-self: 
 .proposition .actions .bouton { flex: 1 1 10rem; }
 /* Un badge avec une phrase entière revient à la ligne sur téléphone */
 .statut.long { white-space: normal; border-radius: 10px; }
+
+/* A12 : signer le contrat au doigt */
+.pad-signature { display: grid; gap: 0.5rem; justify-items: start; position: relative; }
+.pad-signature canvas { width: 100%; height: 11rem; background: #fff; border: 1.5px dashed var(--encre); border-radius: 10px; touch-action: none; cursor: crosshair; }
+.pad-signature .ligne-signature { position: absolute; left: 1rem; right: 1rem; top: 8rem; border-top: 1px solid var(--ligne); padding-top: 0.25rem; font-size: 0.75rem; color: var(--texte-doux); pointer-events: none; }
+.signature-faite { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+.signature-faite h2 { margin: 0 0 0.25rem; }
+.signature-faite .bouton { grid-column: 1 / -1; justify-self: start; }

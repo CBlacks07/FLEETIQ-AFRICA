@@ -1,7 +1,8 @@
 import { date } from '@/lib/format';
-import type { Candidature, StatutCandidature } from '@/lib/types';
+import type { Candidature, ContratASigner, StatutCandidature } from '@/lib/types';
 import { Dossier } from './dossier';
 import { Icone } from './icone';
+import { SignerContrat } from './signer-contrat';
 
 const ETAPES = ['Dossier envoyé', 'En examen', 'Candidature acceptée', 'Moto réservée', 'Contrat à signer', 'Conducteur actif'];
 // Le numéro de l'étape en cours, celles d'avant sont faites
@@ -18,7 +19,7 @@ const TEXTES: Record<StatutCandidature, [titre: string, texte: string]> = {
   refusee: ['Votre candidature n’est pas retenue', 'Vous pouvez appeler le gestionnaire pour en parler.'],
 };
 
-export function MaCandidature({ c }: { c: Candidature }) {
+export function MaCandidature({ c, signature }: { c: Candidature; signature?: { contrat: ContratASigner | null; telephone: string } }) {
   const [titre, texte] = TEXTES[c.statut];
   const rang = RANG[c.statut];
   const message = ['complement', 'a_signer', 'refusee', 'acceptee'].includes(c.statut) ? c.etapes[0]?.message : null;
@@ -43,6 +44,7 @@ export function MaCandidature({ c }: { c: Candidature }) {
         )}
         {c.envoyeeLe && <p className="doux petit">Envoyée le {date(c.envoyeeLe)}</p>}
       </section>
+      {signature?.contrat && <SignerContrat contrat={signature.contrat} telephone={signature.telephone} />}
       {(c.statut === 'brouillon' || c.statut === 'complement') && <Dossier c={c} />}
     </>
   );

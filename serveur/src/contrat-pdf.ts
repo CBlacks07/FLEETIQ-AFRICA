@@ -98,7 +98,17 @@ const LARGEUR = 483;
 const BAS = 770;
 
 // # titre, ## article, - liste, le reste en paragraphes
-export function dessinerContrat(d: { numero: string; texte: string; valeurs: Valeurs; specimen?: boolean }) {
+// La preuve d'une signature faite sur le téléphone du conducteur (A12)
+export interface PreuveSignature {
+  image: Buffer;
+  le: Date;
+  telephone: string;
+  empreinte: string;
+  ip: string | null;
+  appareil: string | null;
+}
+
+export function dessinerContrat(d: { numero: string; texte: string; valeurs: Valeurs; specimen?: boolean; signature?: PreuveSignature }) {
   const doc = new PDFDocument({
     size: 'A4', margins: { top: 56, bottom: 56, left: GAUCHE, right: 56 }, bufferPages: true,
     info: { Title: `Contrat ${d.numero}`, Author: 'Fleetiq Africa' },
@@ -161,7 +171,12 @@ export function dessinerContrat(d: { numero: string; texte: string; valeurs: Val
     doc.font('texte').fontSize(9).fillColor(TEXTE).text(nom?.trim() || '……………………', x, y + 15, { width: colonne });
     doc.fontSize(8).fillColor(DOUX).text('« Lu et approuvé », puis signature', x, y + 30, { width: colonne });
     doc.roundedRect(x, y + 44, colonne, 74, 4).lineWidth(0.8).strokeColor('#85928d').stroke();
+    if (i === 1 && d.signature) {
+      doc.image(d.signature.image, x + 6, y + 48, { fit: [colonne - 12, 52], align: 'center', valign: 'center' });
+      doc.font('texte').fontSize(7).fillColor(DOUX).text(`Signé sur téléphone le ${dateHeureFr(d.signature.le)}`, x + 6, y + 104, { width: colonne - 12, align: 'center' });
+    }
   });
+  if (d.signature) preuve(doc, d.numero, d.valeurs, d.signature);
 
   // Numéro, page et paraphes en bas de chaque page
   const pages = doc.bufferedPageRange();
@@ -179,4 +194,48 @@ export function dessinerContrat(d: { numero: string; texte: string; valeurs: Val
   }
   doc.end();
   return doc;
+}
+
+const dateHeureFr = (d: Date) => `${d.toISOString().slice(0, 10).split('-').reverse().join('/')} à ${d.toISOString().slice(11, 16).replace(':', 'h')}`;
+
+// Dernière page : comment et quand le conducteur a signé
+function preuve(doc: PDFKit.PDFDocument, numero: string, v: Valeurs, p: PreuveSignature) {
+  doc.addPage();
+  doc.font('titre').fontSize(16).fillColor(NUIT).text('Preuve de signature électronique', GAUCHE, 70, { width: LARGEUR });
+  doc.moveDown(0.6);
+  doc.font('texte').fontSize(10).fillColor(TEXTE).text(
+    `Le conducteur a lu le contrat n° ${numero} sur son téléphone, l'a accepté, l'a signé au doigt, puis a confirmé avec le code à usage unique envoyé par SMS à son numéro. Les signatures du gestionnaire et du garant figurent sur l'exemplaire papier.`,
+    GAUCHE, doc.y, { width: LARGEUR, align: 'justify', lineGap: 2 });
+  doc.moveDown(1);
+  const lignes: [string, string][] = [
+    ['Contrat', `n° ${numero}`],
+    ['Signataire', v.conducteur ?? ''],
+    ['Téléphone qui a reçu le code', p.telephone.replace(/^\+228(\d\d)(\d\d)(\d\d)(\d\d)$/, '+228 $1 $2 $3 $4')],
+    ['Date et heure (Lomé)', dateHeureFr(p.le)],
+    ['Empreinte SHA-256 du texte signé', p.empreinte],
+    ['Adresse IP', p.ip ?? 'Inconnue'],
+    ['Appareil', p.appareil ?? 'Inconnu'],
+  ];
+  for (const [nom, valeur] of lignes) {
+    const y = doc.y;
+    doc.font('gras').fontSize(9.5).fillColor(NUIT).text(nom, GAUCHE, y, { width: 170 });
+    doc.font('texte').fontSize(9.5).fillColor(TEXTE).text(valeur, GAUCHE + 180, y, { width: LARGEUR - 180 });
+    doc.y = Math.max(doc.y, y + 14) + 8;
+    doc.moveTo(GAUCHE, doc.y - 4).lineTo(GAUCHE + LARGEUR, doc.y - 4).lineWidth(0.5).strokeColor('#dde4e1').stroke();
+  }
+  doc.moveDown(1);
+  doc.font('gras').fontSize(9.5).fillColor(NUIT).text('Signature', GAUCHE, doc.y);
+  doc.image(p.image, GAUCHE, doc.y + 6, { fit: [220, 90] });
+  doc.y += 110;
+  doc.font('texte').fontSize(8.5).fillColor(DOUX).text(
+    'Pour vérifier : recalculer l\'empreinte SHA-256 du numéro du contrat suivi de son texte rempli, et la comparer à celle ci-dessus. Toute modification du texte change l\'empreinte.',
+    GAUCHE, doc.y, { width: LARGEUR });
+}
+
+// Le PDF en mémoire, pour l'enregistrer
+export function enBuffer(doc: PDFKit.PDFDocument): Promise<Buffer> {
+  return new Promise((ok, ko) => {
+    const morceaux: Buffer[] = [];
+    doc.on('data', (m: Buffer) => morceaux.push(m)).on('end', () => ok(Buffer.concat(morceaux))).on('error', ko);
+  });
 }

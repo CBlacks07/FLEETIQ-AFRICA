@@ -127,7 +127,8 @@ export class ModeleContratController {
     const { rows } = await this.bd.pool.query(
       `SELECT g.id, g.numero, g.cree_le AS date, g.modele AS version, u.nom AS conducteur, m.plaque, g.moto, g.debut,
               to_char(g.premiere_echeance, 'YYYY-MM-DD') AS "premiereEcheance",
-              EXISTS (SELECT 1 FROM contrat c WHERE c.genere = g.id) AS signe
+              EXISTS (SELECT 1 FROM contrat c WHERE c.genere = g.id) AS signe,
+              (SELECT json_build_object('le', s.signe_le, 'document', s.document) FROM signature_contrat s WHERE s.genere = g.id) AS "signeTelephone"
        FROM contrat_genere g JOIN utilisateur u ON u.id = g.conducteur JOIN moto m ON m.id = g.moto
        WHERE ($1::uuid IS NULL OR g.conducteur = $1) AND ($2::uuid IS NULL OR g.moto = $2)
        ORDER BY g.numero DESC LIMIT 20`, [f.conducteur ?? null, f.moto ?? null]);

@@ -3,10 +3,11 @@ import { Carnet, Chiffres } from '@/composants/affichage';
 import { Galerie } from '@/composants/galerie';
 import { Icone } from '@/composants/icone';
 import { MaCandidature } from '@/composants/ma-candidature';
+import { SignerContrat } from '@/composants/signer-contrat';
 import { ListePapiers, MesSignalements, SignalerProbleme } from '@/composants/suivi';
 import { api } from '@/lib/api';
 import { date, fcfa, MODES, rythme } from '@/lib/format';
-import type { AccueilConducteur, Candidature, Signalement } from '@/lib/types';
+import type { AccueilConducteur, Candidature, ContratASigner, Signalement } from '@/lib/types';
 
 export const metadata = { title: 'Mon contrat' };
 
@@ -78,8 +79,19 @@ export default async function Accueil() {
   const a = await api<AccueilConducteur | { contrat: null }>('conducteur/accueil');
   if (!a.contrat) {
     const { candidature } = await api<{ candidature: Candidature | null }>('conducteur/candidature');
-    if (candidature) return <MaCandidature c={candidature} />;
-    return <><h1>Mon contrat</h1><section className="semaine"><h2 className="grand-titre">Votre compte est créé</h2><p>Vos paiements s’afficheront ici dès que votre contrat sera actif.</p></section></>;
+    if (candidature) {
+      const signature = ['acceptee', 'a_signer'].includes(candidature.statut) ? await api<{ contrat: ContratASigner | null; telephone: string }>('signature') : undefined;
+      return <MaCandidature c={candidature} signature={signature} />;
+    }
+    // Un remplaçant choisi par le gestionnaire peut aussi avoir un contrat à signer
+    const signature = await api<{ contrat: ContratASigner | null; telephone: string }>('signature');
+    return (
+      <>
+        <h1>Mon contrat</h1>
+        <section className="semaine"><h2 className="grand-titre">Votre compte est créé</h2><p>Vos paiements s’afficheront ici dès que votre contrat sera actif.</p></section>
+        {signature.contrat && <SignerContrat contrat={signature.contrat} telephone={signature.telephone} />}
+      </>
+    );
   }
   const enCours = a.contrat.statut === 'actif' || a.contrat.statut === 'suspendu';
   const signalements = enCours ? await api<Signalement[]>('conducteur/signalements') : [];

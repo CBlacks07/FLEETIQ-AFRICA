@@ -30,6 +30,9 @@ async function relayer(req: Request, { params }: { params: Promise<{ chemin: str
   if (jeton) headers.set('authorization', `Bearer ${jeton}`);
   const type = req.headers.get('content-type');
   if (type) headers.set('content-type', type);
+  // Le modèle de téléphone, gardé comme preuve quand un contrat est signé
+  const appareil = req.headers.get('user-agent');
+  if (appareil) headers.set('x-appareil', appareil.slice(0, 300));
   try {
     const r = await fetch(`${SERVEUR}/${chemin}${new URL(req.url).search}`, {
       method: req.method, headers, cache: 'no-store', ...(req.method !== 'GET' && { body: await req.arrayBuffer() }),

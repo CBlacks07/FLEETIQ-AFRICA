@@ -35,10 +35,12 @@ function Actions({ c, prepare }: { c: DossierCandidat; prepare?: ContratGenere }
               { nom: 'debut', label: 'Début du contrat', type: 'instant', facultatif: true, aide: 'Vide : aujourd’hui. Mettez le jour prévu pour la signature.' },
               { nom: 'premiereEcheance', label: 'Premier samedi de paiement', type: 'date', facultatif: true, aide: 'Vide : au moins 7 jours après le début.' },
             ]} />
-          <Action bouton="Importer le contrat signé" icone="fichier" valider="Activer le contrat" fait="Contrat actif" style={prepare ? 'principal' : undefined} chemin={`${chemin}/signer`}
+          <Action bouton={prepare?.signeTelephone ? 'Activer le contrat' : 'Importer le contrat signé'} icone="fichier" valider="Activer le contrat" fait="Contrat actif" style={prepare ? 'principal' : undefined} chemin={`${chemin}/signer`}
             texte={`${c.nom} devient conducteur de la moto ${c.moto?.plaque}. Son carnet de paiement est créé et l’investisseur est prévenu.${prepare ? ` Les dates sont celles du contrat ${prepare.numero}.` : ''}`}
             champs={[
-              { nom: 'contrat', label: 'Contrat signé (photo ou PDF)', type: 'fichier' },
+              prepare?.signeTelephone
+                ? { nom: 'contrat', label: 'Photo du contrat papier', type: 'fichier', facultatif: true, aide: `Signé sur son téléphone le ${dateHeure(prepare.signeTelephone.le)} : ce PDF signé sera gardé. Ajoutez une photo seulement s’il a aussi signé le papier.` }
+                : { nom: 'contrat', label: 'Contrat signé (photo ou PDF)', type: 'fichier', aide: 'Il peut aussi le signer sur son téléphone, depuis son espace.' },
               { nom: 'debut', label: 'Début du contrat', type: 'instant', facultatif: true, valeur: prepare?.debut.slice(0, 16), aide: 'Vide : le contrat commence maintenant.' },
               { nom: 'premiereEcheance', label: 'Premier samedi de paiement', type: 'date', facultatif: true, valeur: prepare?.premiereEcheance, aide: 'Vide : au moins 7 jours après le début.' },
             ]} />

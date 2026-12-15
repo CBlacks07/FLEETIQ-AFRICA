@@ -10,6 +10,7 @@ import { Bd, type Requeteur } from './bd.js';
 import { ajouterEtape } from './candidatures.js';
 import { ecrire } from './messages.js';
 import { fermerReinvestissement } from './reinvestissements.js';
+import { documentSigne } from './signature.js';
 import { fcfa, Identifiant, instant, jour, journaliser, montant, montantOuTexte, notifier, telephone, texte, Valider } from './commun.js';
 import { horloge } from './config.js';
 import { fiabilite, incidentsPourFiabilite } from './analyses.js';
@@ -426,11 +427,13 @@ export class GestionController {
     @Moi() s: Session, @Param('id', Identifiant) id: string, @Body(new Valider(signature)) b: z.infer<typeof signature>,
     @UploadedFile() contrat?: Express.Multer.File,
   ) {
-    if (!contrat) throw new BadRequestException('Ajoutez la photo ou le PDF du contrat signé');
     return avecFichier(contrat, (enregistrer) => this.bd.tx(async (q) => {
       const { rows: [k] } = await q.query("SELECT moto FROM candidature WHERE conducteur = $1 AND statut = 'a_signer'", [id]);
       if (!k) throw new ConflictException("Réservez d'abord une moto à ce candidat");
-      return this.commencerContrat(q, s, { ...b, moto: k.moto, conducteur: id }, await enregistrer(q));
+      // Sans photo du papier, le contrat signé sur son téléphone suffit
+      const signe = (await enregistrer(q)) ?? await documentSigne(q, id, k.moto);
+      if (!signe) throw new BadRequestException('Ajoutez la photo ou le PDF du contrat signé, ou faites-le signer sur son téléphone');
+      return this.commencerContrat(q, s, { ...b, moto: k.moto, conducteur: id }, signe);
     }));
   }
 
@@ -463,7 +466,7 @@ export class GestionController {
       await this.arreter(q, id, contrat.conducteur.id, 'remplace', effet, motif);
       const a = contrat.parametres;
       const nouveau = await this.insererContrat(q, s, {
-        moto: moto.id, investisseur: moto.investisseur.id, conducteur: b.conducteur, signe: await enregistrer(q),
+        moto: moto.id, investisseur: moto.investisseur.id, conducteur: b.conducteur, signe: (await enregistrer(q)) ?? await documentSigne(q, b.conducteur, moto.id),
         ...(b.type === 'reprise' && { precedent: id }),
         parametres: b.type === 'reprise'
           ? { debut: effet, montantTotal: etat.resteAPayer, montantHebdo: a.montantHebdo, tauxCommission: a.tauxCommission, penalite: a.penalite }

@@ -229,7 +229,7 @@ export default async function PageMoto({ params }: { params: Promise<{ id: strin
                     { nom: 'type', label: 'Contrat du nouveau conducteur', type: 'choix', valeur: 'reprise', options: [
                       { valeur: 'reprise', label: `Reprend le reste à payer (${fcfa(moto.resteAPayer)})` }, { valeur: 'nouveau', label: 'Nouveau contrat complet' }] },
                     { nom: 'dateEffet', label: 'Date du changement', type: 'instant', facultatif: true, aide: 'Vide : maintenant.' },
-                    { nom: 'signe', label: 'Contrat signé', type: 'fichier', facultatif: true, aide: 'Obligatoire pour un candidat accepté.' },
+                    { nom: 'signe', label: 'Contrat signé', type: 'fichier', facultatif: true, aide: 'Obligatoire pour un candidat accepté, sauf s’il a signé sur son téléphone.' },
                     { nom: 'note', label: 'Note', type: 'texte', facultatif: true },
                   ]} />
                 <Action bouton="Résilier le contrat" fait="Contrat résilié" style="danger" chemin={`contrats/${enCours.id}/resilier`} champs={[MOTIF]}
