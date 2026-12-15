@@ -65,6 +65,8 @@ jobs:
           AGREGATEUR=simule
           SECRET_WEBHOOK=secret-de-test-pour-la-verification-ci
           SMS=simule
+          # L’empreinte des appareils de confiance a besoin de l’adresse du site
+          ORIGINE_WEB=http://localhost:3101
           EOF
           cat > serveur/.env.admin <<'EOF'
           DATABASE_URL_ADMIN=postgres://tricycles_admin:admin@localhost:5432/tricycles_test
