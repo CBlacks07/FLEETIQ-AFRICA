@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Action } from '@/composants/action';
 import { Chiffres, Entete, Journal, Plaque, Telephone, Vide } from '@/composants/affichage';
 import { Document, Remboursement, TYPES_INCIDENT } from '@/composants/historique-moto';
+import { PastilleFiabilite } from '@/composants/suivi';
 import { Icone } from '@/composants/icone';
 import { RelanceSms } from '@/composants/relance-sms';
 import { Tableau } from '@/composants/tableau';
@@ -48,6 +49,8 @@ export default async function PageConducteur({ params }: { params: Promise<{ id:
         <Action bouton="Téléphone perdu" icone="cadenas" style="leger" chemin={`utilisateurs/${id}/appareils/retirer`} titre={`Retirer les appareils de ${c.nom} ?`}
           valider="Retirer ses appareils" fait="Appareils retirés" texte="Ses téléphones ne s’ouvriront plus avec l’empreinte ou le code : il devra se reconnecter avec un code SMS sur son numéro." />
       </Entete>
+
+      <p className="repere-fiabilite"><strong>Fiabilité</strong> <PastilleFiabilite f={c.fiabilite} details /></p>
 
       {!c.actif && <p className="confiance attention"><Icone nom="cadenas" /><span>Ce compte est désactivé : {c.nom} ne peut plus se connecter.</span></p>}
 

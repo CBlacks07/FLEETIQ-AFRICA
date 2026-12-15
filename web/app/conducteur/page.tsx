@@ -3,9 +3,10 @@ import { Carnet, Chiffres } from '@/composants/affichage';
 import { Galerie } from '@/composants/galerie';
 import { Icone } from '@/composants/icone';
 import { MaCandidature } from '@/composants/ma-candidature';
+import { ListePapiers, MesSignalements, SignalerProbleme } from '@/composants/suivi';
 import { api } from '@/lib/api';
 import { date, fcfa, MODES, rythme } from '@/lib/format';
-import type { AccueilConducteur, Candidature } from '@/lib/types';
+import type { AccueilConducteur, Candidature, Signalement } from '@/lib/types';
 
 export const metadata = { title: 'Mon contrat' };
 
@@ -81,6 +82,7 @@ export default async function Accueil() {
     return <><h1>Mon contrat</h1><section className="semaine"><h2 className="grand-titre">Votre compte est créé</h2><p>Vos paiements s’afficheront ici dès que votre contrat sera actif.</p></section></>;
   }
   const enCours = a.contrat.statut === 'actif' || a.contrat.statut === 'suspendu';
+  const signalements = enCours ? await api<Signalement[]>('conducteur/signalements') : [];
   const total = a.semainesPayees + a.semainesRestantes;
   // Les 10 semaines qui finissent par celle en cours
   const maintenant = new Date();
@@ -142,6 +144,19 @@ export default async function Accueil() {
         ]} />
         {a.contrat.signe && <a className="bouton" href={`/api/fichiers/${a.contrat.signe}`} target="_blank" rel="noreferrer"><Icone nom="fichier" />Voir mon contrat signé</a>}
       </section>
+      {enCours && (
+        <section className="bloc" id="papiers">
+          <h2>Papiers de la moto</h2>
+          <p className="doux petit">À montrer en cas de contrôle.</p>
+          <ListePapiers papiers={a.papiers} vide="Le gestionnaire n’a pas encore ajouté les papiers de la moto." />
+        </section>
+      )}
+      {enCours && (
+        <section className="bloc">
+          <div className="bloc-titre"><h2>Un problème avec la moto ?</h2><SignalerProbleme /></div>
+          <MesSignalements liste={signalements} />
+        </section>
+      )}
       <section className="bloc" id="carnet">
         <h2>Votre carnet</h2>
         <Carnet echeances={a.echeances} enCours={enCours} />

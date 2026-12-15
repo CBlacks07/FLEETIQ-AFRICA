@@ -29,6 +29,7 @@ const SITUATION = [
   ['retards', 'Retards', 'Les conducteurs qui doivent de l’argent, avec la date de la dernière relance.'],
   ['investisseurs', 'Comptes des investisseurs', 'Capital investi, gagné, reversé et ce qui reste à reverser.'],
   ['motos', 'Parc de motos', 'Chaque moto avec son conducteur, son statut, ce qui est payé et ce qui reste.'],
+  ['rentabilite', 'Rentabilité des motos', 'Ce que chaque moto rapporte à l’entreprise : commission moins frais, papiers, entretien et incidents.'],
   ['papiers', 'Papiers des motos', 'Assurance, carte grise, visite, vignette de chaque moto, avec ce qui a expiré ou va expirer.'],
 ] as const;
 

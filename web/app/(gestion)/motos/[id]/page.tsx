@@ -3,6 +3,7 @@ import { Action, type Champ } from '@/composants/action';
 import { ACTIONS, Carnet, Chiffres, ContratsGeneres, Entete, LienConducteur, Pastille, StatutDeMoto, Telephone, Vide } from '@/composants/affichage';
 import { Galerie } from '@/composants/galerie';
 import { EntretiensMoto, IncidentsMoto, PapiersMoto } from '@/composants/historique-moto';
+import { BlocRentabilite, SignalementsATraiter } from '@/composants/suivi';
 import { Tableau } from '@/composants/tableau';
 import { api } from '@/lib/api';
 import { date, dateHeure, fcfa, MODES, rythme } from '@/lib/format';
@@ -244,9 +245,11 @@ export default async function PageMoto({ params }: { params: Promise<{ id: strin
           </section>
         </div>
 
+        <SignalementsATraiter signalements={moto.signalements} />
         <PapiersMoto moto={id} papiers={moto.papiers} />
         <IncidentsMoto moto={id} incidents={moto.incidents} />
         <EntretiensMoto moto={id} entretiens={moto.entretiens} />
+        <BlocRentabilite r={moto.rentabilite} />
 
         <section className="bloc">
           <div className="bloc-titre">

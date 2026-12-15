@@ -8,7 +8,9 @@ import {
   avecMotos, chargerMotos, chargerReversements, compteInvestisseur, dateRetourInvestissement, somme, synthese,
   type ContratCalcule, type MotoCalculee, type StatutMoto,
 } from './etats.js';
-import { echeancesParc, entretiensMoto, incidentsConducteur, incidentsMoto, papiersMoto } from './historique-moto.js';
+import { coutsParMoto, fiabilite, incidentsPourFiabilite, prevision, rentabilite } from './analyses.js';
+import { derniersPapiers, echeancesParc, entretiensMoto, incidentsConducteur, incidentsMoto, papiersMoto } from './historique-moto.js';
+import { signalementsEnAttente } from './signalements.js';
 import { maximum } from './paiements.js';
 import { texteModele } from './messages.js';
 import { derniersSms, messageRelance } from './relances.js';
@@ -157,6 +159,9 @@ export class VuesGestionnaireController {
         activite: await lireJournal(q, { limite: 10 }),
         historique,
         echeances: await echeancesParc(q),
+        signalements: await signalementsEnAttente(q),
+        // Les semaines terminées seulement, comme le taux affiché sous le graphique
+        prevision: prevision(motos, semaine, historique.semaines.slice(0, -1)),
       };
     });
   }
@@ -272,6 +277,7 @@ export class VuesGestionnaireController {
           id: p.id, date: p.date, montant: p.montant, mode: p.mode, plaque: m.plaque, moto: m.id, annule: p.annule_le !== null,
         }))).sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 100),
         incidents: await incidentsConducteur(q, id),
+        fiabilite: fiabilite(id, motos, await incidentsPourFiabilite(q, id), horloge.maintenant()),
       };
     });
   }
@@ -300,6 +306,8 @@ export class VuesGestionnaireController {
         papiers: await papiersMoto(q, id),
         incidents: await incidentsMoto(q, id),
         entretiens: await entretiensMoto(q, id),
+        signalements: await signalementsEnAttente(q, id),
+        rentabilite: rentabilite(m, (await coutsParMoto(q, id)).get(id)),
       };
     });
   }
@@ -437,11 +445,13 @@ export class VuesInvestisseurController {
 
   @Get('motos/:id')
   moto(@Moi() s: Session, @Param('id', Identifiant) id: string) {
-    return this.charger(s, (motos, compte) => {
+    return this.charger(s, async (motos, compte, _revs, q) => {
       const m = motos.find((x) => x.id === id);
       if (!m) throw new NotFoundException('Moto introuvable');
       return {
         ...this.fiche(m, compte),
+        papiers: await derniersPapiers(q, m.id),
+        entretiens: await entretiensMoto(q, m.id),
         prixAchat: m.prixAchat,
         conducteurs: m.contrats.map((c) => ({ nom: c.conducteur.nom, du: c.parametres.debut, au: c.parametres.arreteLe ?? null })).reverse(),
         echeances: m.contrats.at(-1)?.etat.echeances ?? [],
@@ -527,6 +537,7 @@ export class VuesConducteurController {
         echeances: e.echeances,
         penalites: e.penalites,
         paiements: detailPaiements(c),
+        papiers: c.statut === 'actif' || c.statut === 'suspendu' ? await derniersPapiers(q, m!.id) : [],
       };
     });
   }

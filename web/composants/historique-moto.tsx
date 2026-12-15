@@ -18,14 +18,14 @@ export const TYPES_ENTRETIEN: Record<EntretienMoto['type'], string> = {
 const ESSENTIELS: PapierMoto['type'][] = ['assurance', 'carte_grise', 'visite_technique', 'vignette'];
 const BIENTOT = 30 * 86_400_000;
 
-const nomPapier = (p: PapierMoto) => (p.type === 'autre' ? p.libelle ?? 'Autre pièce' : TYPES_PAPIER[p.type]);
+export const nomPapier = (p: Pick<PapierMoto, 'type' | 'libelle'>) => (p.type === 'autre' ? p.libelle ?? 'Autre pièce' : TYPES_PAPIER[p.type]);
 
 export function Document({ fichier, pdf }: { fichier: string | null; pdf: boolean | null }) {
   if (!fichier) return <span className="doux">Aucun</span>;
   return <a href={`/api/fichiers/${fichier}`} target="_blank" rel="noreferrer"><Icone nom={pdf ? 'fichier' : 'photo'} />{pdf ? 'PDF' : 'Photo'}</a>;
 }
 
-function Validite({ p }: { p: PapierMoto }) {
+export function Validite({ p }: { p: Pick<PapierMoto, 'fin'> }) {
   if (!p.fin) return <span className="statut neutre">Sans date de fin</span>;
   const reste = Date.parse(`${p.fin}T23:59:59Z`) - Date.now();
   if (reste < 0) return <span className="statut mauvais">Expiré le {date(p.fin)}</span>;

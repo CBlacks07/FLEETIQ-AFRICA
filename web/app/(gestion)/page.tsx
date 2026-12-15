@@ -4,6 +4,7 @@ import { JournalCourt, STATUTS_MOTO, Vide } from '@/composants/affichage';
 import { GraphiqueEncaissements } from '@/composants/graphique-encaissements';
 import { Icone, type NomIcone } from '@/composants/icone';
 import { ChampRecherche } from '@/composants/recherche';
+import { BlocPrevision, LienMoto, TYPES_SIGNALEMENT } from '@/composants/suivi';
 import { api } from '@/lib/api';
 import { fcfa, prenom } from '@/lib/format';
 import type { AReverser, Caisse, Conducteur, Investisseur, MotoAvecInvestisseur, StatutMoto, Tableau as TableauDeBord } from '@/lib/types';
@@ -150,15 +151,25 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
         </section>
       </div>
 
-      {t.echeances.length > 0 && (
+      {(t.echeances.length > 0 || t.signalements.length > 0) && (
         <section className="bloc">
           <div className="bloc-titre">
             <div>
-              <h2>Papiers et entretien</h2>
-              <p className="doux petit">Les papiers qui expirent dans les 30 jours et les entretiens prévus dans la semaine. Touchez une moto pour ajouter le nouveau papier ou noter l’entretien.</p>
+              <h2>À suivre sur les motos</h2>
+              <p className="doux petit">Les problèmes signalés par les conducteurs, les papiers qui expirent dans les 30 jours et les entretiens prévus dans la semaine. Touchez une moto pour agir.</p>
             </div>
           </div>
           <ul className="priorites">
+            {t.signalements.map((s) => (
+              <li key={s.id}>
+                <span className="pastille mauvais"><Icone nom="alerte" /></span>
+                <span>
+                  <strong>{s.plaque} : {TYPES_SIGNALEMENT[s.type]}</strong>
+                  <span className="doux">Signalé par {s.conducteur}. {s.description.length > 90 ? `${s.description.slice(0, 87)}…` : s.description}</span>
+                </span>
+                <LienMoto id={s.moto} />
+              </li>
+            ))}
             {t.echeances.map((e) => (
               <li key={`${e.cle}`}>
                 <span className={`pastille ${e.passe ? 'mauvais' : 'attention'}`}><Icone nom={e.sorte === 'papier' ? 'fichier' : 'reglages'} /></span>
@@ -176,6 +187,8 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
           </ul>
         </section>
       )}
+
+      <BlocPrevision p={t.prevision} />
 
       <div className="rangee">
         <section className="bloc" id="parc">

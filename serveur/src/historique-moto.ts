@@ -75,6 +75,18 @@ export async function incidentsMoto(q: Requeteur, moto: string) {
   return rows;
 }
 
+// Le dernier papier de chaque sorte : ce qu'on montre au conducteur et à l'investisseur
+export async function derniersPapiers(q: Requeteur, moto: string) {
+  const { rows } = await q.query(
+    `SELECT * FROM (
+       SELECT DISTINCT ON (p.type, lower(coalesce(p.libelle, ''))) p.id, p.type, p.libelle, p.numero, p.organisme, p.debut, p.fin,
+              p.fichier, f.type = 'application/pdf' AS pdf, p.cree_le AS "creeLe"
+       FROM moto_papier p LEFT JOIN fichier f ON f.id = p.fichier WHERE p.moto = $1
+       ORDER BY p.type, lower(coalesce(p.libelle, '')), p.cree_le DESC) d
+     ORDER BY array_position(ARRAY['assurance', 'carte_grise', 'visite_technique', 'vignette', 'autre'], type), libelle`, [moto]);
+  return rows;
+}
+
 // Les incidents survenus pendant que ce conducteur avait une moto
 export async function incidentsConducteur(q: Requeteur, conducteur: string) {
   const { rows } = await q.query(

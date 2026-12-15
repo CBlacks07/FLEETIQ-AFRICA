@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Action } from '@/composants/action';
 import { Entete, LienConducteur, Telephone, Vide } from '@/composants/affichage';
 import { Icone } from '@/composants/icone';
+import { PastilleFiabilite } from '@/composants/suivi';
 import { Tableau } from '@/composants/tableau';
 import { api } from '@/lib/api';
 import { contient, initiales } from '@/lib/format';
@@ -52,6 +53,7 @@ export default async function Conducteurs({ searchParams }: { searchParams: Prom
           <Tableau lignes={liste} cle={(c) => c.id} colonnes={[
             { titre: 'Nom', cellule: (c) => <span className="moto-ligne"><span className="initiales" aria-hidden>{initiales(c.nom)}</span><span><LienConducteur c={c} /><br /><Telephone numero={c.telephone} />{!c.actif && <><br /><span className="statut neutre">Compte désactivé</span></>}</span></span> },
             { titre: 'Moto', cellule: (c) => c.plaque ? <span className="plaque">{c.plaque}</span> : <span className="doux">Aucune</span> },
+            { titre: 'Fiabilité', cellule: (c) => <PastilleFiabilite f={c.fiabilite} /> },
             { titre: 'Garant', cellule: (c) => <span>{c.garantNom ?? <span className="doux">Non renseigné</span>}{c.garantTelephone && <><br /><Telephone numero={c.garantTelephone} /></>}</span> },
             { titre: 'Paiement', cellule: (c) => c.especesAutorisees ? 'Espèces ou mobile money' : 'Mobile money' },
             { titre: 'Actions', muet: true, cellule: (c) => <Actions c={c} /> },

@@ -1,0 +1,81 @@
+# À chaque envoi sur GitHub : le moteur, le serveur (avec une vraie base Postgres) et le site sont vérifiés.
+# En cas d'échec, GitHub prévient par e-mail celui qui a envoyé le code.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            moteur/package-lock.json
+            serveur/package-lock.json
+            web/package-lock.json
+
+      - name: Installer
+        run: |
+          npm --prefix moteur ci
+          npm --prefix serveur ci
+          npm --prefix web ci
+
+      - name: Moteur de calcul
+        run: npm --prefix moteur test
+
+      - name: Base de test
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "CREATE ROLE tricycles_admin LOGIN PASSWORD 'admin'" \
+            -c "CREATE ROLE tricycles_app LOGIN PASSWORD 'app'" \
+            -c "CREATE DATABASE tricycles_test OWNER tricycles_admin" \
+            -c "GRANT CONNECT ON DATABASE tricycles_test TO tricycles_app"
+          cat > serveur/.env <<'EOF'
+          NODE_ENV=development
+          DATABASE_URL=postgres://tricycles_app:app@localhost:5432/tricycles_test
+          DATABASE_URL_TEST=postgres://tricycles_app:app@localhost:5432/tricycles_test
+          AGREGATEUR=simule
+          SECRET_WEBHOOK=secret-de-test-pour-la-verification-ci
+          SMS=simule
+          EOF
+          cat > serveur/.env.admin <<'EOF'
+          DATABASE_URL_ADMIN=postgres://tricycles_admin:admin@localhost:5432/tricycles_test
+          DATABASE_URL_TEST_ADMIN=postgres://tricycles_admin:admin@localhost:5432/tricycles_test
+          EOF
+
+      - name: Serveur
+        run: npm --prefix serveur test
+
+      - name: Site
+        working-directory: web
+        run: |
+          npx next typegen
+          npm run typecheck

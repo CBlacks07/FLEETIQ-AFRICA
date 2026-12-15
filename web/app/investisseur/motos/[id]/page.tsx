@@ -1,5 +1,6 @@
 import { Carnet, Chiffres, Retour, StatutDeMoto, Telephone, Vide } from '@/composants/affichage';
 import { Galerie } from '@/composants/galerie';
+import { EntretiensLecture, ListePapiers } from '@/composants/suivi';
 import { api } from '@/lib/api';
 import { date, fcfa, MODES, rythme } from '@/lib/format';
 import type { FicheMotoInvestisseur, Paiement } from '@/lib/types';
@@ -80,6 +81,14 @@ export default async function PageMoto({ params }: { params: Promise<{ id: strin
           <Carnet echeances={m.echeances} enCours={m.conducteur !== null} />
         </section>
       )}
+      <section className="bloc">
+        <h2>Papiers de la moto</h2>
+        <ListePapiers papiers={m.papiers} vide="Les papiers de cette moto n’ont pas encore été ajoutés." />
+      </section>
+      <section className="bloc">
+        <h2>Entretien</h2>
+        <EntretiensLecture entretiens={m.entretiens} />
+      </section>
       <section className="bloc">
         <h2>Paiements</h2>
         {m.paiements.length ? <Paiements liste={m.paiements.slice(0, 10)} /> : <Vide icone="billet">Aucun paiement pour l’instant.</Vide>}

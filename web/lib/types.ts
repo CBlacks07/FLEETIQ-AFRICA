@@ -35,7 +35,47 @@ export interface Tableau {
   activite: LigneJournal[];
   historique: Record<'semaines' | 'mois', PeriodeEncaissement[]>;
   echeances: EcheanceParc[];
+  signalements: SignalementEnAttente[];
+  prevision: Prevision;
 }
+
+export interface Prevision {
+  semaines: { debut: string; attendu: number }[];
+  // Part de l'attendu vraiment arrivée sur les 7 dernières semaines terminées, en %
+  taux: number | null;
+  quatre: { attendu: number; probable: number | null };
+  douze: { attendu: number; probable: number | null };
+  arriere: number;
+}
+
+export type TypeSignalement = 'panne' | 'accident' | 'vol' | 'infraction' | 'autre';
+
+export interface Signalement {
+  id: string;
+  type: TypeSignalement;
+  date: string;
+  lieu: string | null;
+  description: string;
+  fichier: string | null;
+  pdf: boolean | null;
+  creeLe: string;
+  statut: 'en_attente' | 'valide' | 'rejete';
+  traiteLe: string | null;
+  motif: string | null;
+  plaque: string;
+}
+
+export interface SignalementEnAttente extends Signalement { moto: string; conducteur: string }
+
+export interface Rentabilite {
+  encaisse: number; partInvestisseur: number; commission: number; fraisOperateur: number;
+  papiers: number; entretien: number; incidents: number; aRecuperer: number; resultat: number;
+}
+
+export interface Fiabilite { niveau: 'bon' | 'surveiller' | 'risque' | 'nouveau'; raisons: string[] }
+
+// Le dernier papier de chaque sorte, tel que le voient le conducteur et l'investisseur
+export type PapierCourant = Pick<PapierMoto, 'id' | 'type' | 'libelle' | 'numero' | 'organisme' | 'debut' | 'fin' | 'fichier' | 'pdf' | 'creeLe'>;
 
 // Un papier qui expire ou un entretien à faire, sur une moto
 export interface EcheanceParc { cle: string; moto: string; plaque: string; quoi: string; sorte: 'papier' | 'entretien'; date: string; passe: boolean }
@@ -117,6 +157,8 @@ export interface FicheMoto extends MotoAvecInvestisseur {
   papiers: PapierMoto[];
   incidents: IncidentMoto[];
   entretiens: EntretienMoto[];
+  signalements: SignalementEnAttente[];
+  rentabilite: Rentabilite;
 }
 
 export interface PapierMoto {
@@ -221,6 +263,8 @@ export interface FicheMotoInvestisseur extends MotoInvestisseur {
   conducteurs: { nom: string; du: string; au: string | null }[];
   echeances: Echeance[];
   paiements: Paiement[];
+  papiers: PapierCourant[];
+  entretiens: EntretienMoto[];
 }
 
 export interface ReversementRecu extends Reversement {
@@ -332,6 +376,7 @@ export interface Conducteur extends Personne {
   garantTelephone: string | null;
   contrat: string | null;
   plaque: string | null;
+  fiabilite: Fiabilite;
 }
 
 export interface Retard {
@@ -427,6 +472,7 @@ export interface AccueilConducteur {
   echeances: Echeance[];
   penalites: Contrat['penalites'];
   paiements: Paiement[];
+  papiers: PapierCourant[];
 }
 
 export interface SuiviPaiement extends Paiement {
@@ -526,4 +572,5 @@ export interface FicheConducteur extends Personne {
   }[];
   paiements: { id: string; date: string; montant: number; mode: Mode; plaque: string; moto: string; annule: boolean }[];
   incidents: IncidentConducteur[];
+  fiabilite: Fiabilite;
 }

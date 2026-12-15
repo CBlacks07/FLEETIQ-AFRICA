@@ -1,0 +1,101 @@
+# Chaque nuit : copie chiffrée de la base en ligne, puis essai de restauration dans une base vide pour prouver qu'elle sert.
+# La copie est gardée 30 jours dans l'onglet Actions. Elle est illisible sans CLE_SAUVEGARDE.
+# En cas d'échec, GitHub prévient par e-mail.
+# À régler une fois dans GitHub > Settings > Secrets and variables > Actions :
+#   SAUVEGARDE_BASE_URL  l'adresse Neon du compte propriétaire (connexion directe, pas « pooler »)
+#   CLE_SAUVEGARDE       64 caractères hexadécimaux ; gardez-en une copie ailleurs, sans elle rien ne se restaure
+name: Sauvegarde
+
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sauvegarder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      SAUVEGARDE_BASE_URL: ${{ secrets.SAUVEGARDE_BASE_URL }}
+      CLE_SAUVEGARDE: ${{ secrets.CLE_SAUVEGARDE }}
+    steps:
+      - name: Réglages présents ?
+        id: regle
+        run: |
+          if [ -z "$SAUVEGARDE_BASE_URL" ] || [ -z "$CLE_SAUVEGARDE" ]; then
+            echo "::warning::SAUVEGARDE_BASE_URL ou CLE_SAUVEGARDE manque dans les secrets du dépôt : pas de sauvegarde."
+            echo "pret=non" >> "$GITHUB_OUTPUT"
+          else
+            echo "pret=oui" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.regle.outputs.pret == 'oui'
+
+      - uses: actions/setup-node@v4
+        if: steps.regle.outputs.pret == 'oui'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            moteur/package-lock.json
+            serveur/package-lock.json
+
+      - name: Outils Postgres 18
+        if: steps.regle.outputs.pret == 'oui'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-18
+
+      - name: Préparer
+        if: steps.regle.outputs.pret == 'oui'
+        run: |
+          npm --prefix moteur ci
+          npm --prefix serveur ci
+          npm --prefix serveur run build
+          mkdir -p "$RUNNER_TEMP/fichiers" "$RUNNER_TEMP/sauvegardes"
+          # En ligne, les fichiers sont rangés dans la base : le dossier des fichiers reste vide
+          : > serveur/.env
+          cat > serveur/.env.admin <<EOF
+          DATABASE_URL_ADMIN=$SAUVEGARDE_BASE_URL
+          DATABASE_URL_RESTAURATION=postgres://postgres:postgres@localhost:5432/tricycles_restauration
+          CLE_SAUVEGARDE=$CLE_SAUVEGARDE
+          SAUVEGARDES=$RUNNER_TEMP/sauvegardes
+          STOCKAGE=$RUNNER_TEMP/fichiers
+          PG_BIN=/usr/lib/postgresql/18/bin
+          EOF
+          # Les comptes que la base en ligne cite dans ses droits
+          for r in tricycles_admin tricycles_app neon_superuser neondb_owner; do
+            PGPASSWORD=postgres psql -h localhost -U postgres -qc "CREATE ROLE $r NOLOGIN" || true
+          done
+          PGPASSWORD=postgres psql -h localhost -U postgres -qc "CREATE DATABASE tricycles_restauration"
+
+      - name: Sauvegarder
+        if: steps.regle.outputs.pret == 'oui'
+        run: npm --prefix serveur run sauvegarder
+
+      - name: Vérifier qu'elle se restaure
+        if: steps.regle.outputs.pret == 'oui'
+        run: npm --prefix serveur run essai-restauration
+
+      - name: Garder la copie chiffrée 30 jours
+        if: steps.regle.outputs.pret == 'oui'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sauvegarde-${{ github.run_number }}
+          path: ${{ runner.temp }}/sauvegardes
+          retention-days: 30
+          if-no-files-found: error

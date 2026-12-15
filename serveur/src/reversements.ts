@@ -122,6 +122,14 @@ export class ReversementsController {
            OR EXISTS (SELECT 1 FROM conducteur_piece k WHERE k.fichier = f.id AND k.conducteur = $3 AND k.remplacee_le IS NULL)
            OR EXISTS (SELECT 1 FROM contrat c WHERE c.signe = f.id AND c.conducteur = $3)
            OR EXISTS (SELECT 1 FROM investisseur_piece k WHERE k.fichier = f.id AND k.investisseur = $3 AND k.remplacee_le IS NULL)
+           -- Papiers : l'investisseur de la moto, et le conducteur qui l'a en ce moment (contrôle routier)
+           OR EXISTS (SELECT 1 FROM moto_papier p JOIN moto m ON m.id = p.moto WHERE p.fichier = f.id AND (
+             m.investisseur = $3 OR EXISTS (SELECT 1 FROM contrat c WHERE c.moto = m.id AND c.conducteur = $3 AND c.statut IN ('actif', 'suspendu'))))
+           -- Factures d'entretien et pièces d'incident : l'investisseur de la moto
+           OR EXISTS (SELECT 1 FROM moto_entretien e JOIN moto m ON m.id = e.moto WHERE e.fichier = f.id AND m.investisseur = $3)
+           OR EXISTS (SELECT 1 FROM moto_incident i JOIN moto m ON m.id = i.moto WHERE i.fichier = f.id AND m.investisseur = $3)
+           -- La photo d'un signalement : le conducteur qui l'a envoyée
+           OR EXISTS (SELECT 1 FROM signalement g WHERE g.fichier = f.id AND g.conducteur = $3)
            OR EXISTS (SELECT 1 FROM moto_photo mp JOIN moto m ON m.id = mp.moto WHERE mp.fichier = f.id AND mp.retiree_le IS NULL AND (
              m.investisseur = $3 OR EXISTS (SELECT 1 FROM contrat c WHERE c.moto = m.id AND c.conducteur = $3 AND c.statut IN ('actif', 'suspendu', 'solde')))))`,
       [id, s.role, s.id]);

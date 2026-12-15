@@ -4,6 +4,7 @@ import { Moi, Roles, type Session } from './auth.js';
 import { Bd, type Requeteur } from './bd.js';
 import { dateFr, jour, Valider } from './commun.js';
 import { horloge } from './config.js';
+import { coutsParMoto, rentabilite as calculerRentabilite } from './analyses.js';
 import { chargerMotos, chargerReversements, compteInvestisseur, somme, synthese, type MotoCalculee } from './etats.js';
 import { classeur, nomFichier, telechargement, type Feuille, type Valeur } from './excel.js';
 
@@ -325,6 +326,37 @@ async function entretiens(x: Contexte): Promise<Feuille[]> {
   }];
 }
 
+// Ce que chaque moto rapporte à l'entreprise depuis le début, frais notés déduits
+async function rentabilite(x: Contexte): Promise<Feuille[]> {
+  const couts = await coutsParMoto(x.q);
+  const lignes = (await chargerMotos(x.q, {}, x.maintenant))
+    .sort((a, b) => a.plaque.localeCompare(b.plaque, 'fr'))
+    .map((m): Valeur[] => {
+      const r = calculerRentabilite(m, couts.get(m.id));
+      return [m.plaque, m.investisseur.nom, STATUTS_MOTO[m.statut] ?? m.statut, r.encaisse, r.partInvestisseur, r.commission, r.fraisOperateur,
+        r.papiers, r.entretien, r.incidents, r.resultat, r.aRecuperer];
+    });
+  return [{
+    nom: 'Rentabilité', titre: 'Rentabilité des motos',
+    info: `${x.info}. Depuis le début. Résultat = commission − frais opérateur − papiers, entretien et incidents payés par l’entreprise.`,
+    colonnes: [
+      { titre: 'Moto', largeur: 13 },
+      { titre: 'Investisseur', largeur: 26 },
+      { titre: 'Statut', largeur: 15 },
+      { titre: 'Encaissé (F)', largeur: 14, type: 'montant' },
+      { titre: 'Part des investisseurs (F)', largeur: 16, type: 'montant' },
+      { titre: 'Commission (F)', largeur: 14, type: 'montant' },
+      { titre: 'Frais opérateur (F)', largeur: 14, type: 'montant' },
+      { titre: 'Papiers (F)', largeur: 13, type: 'montant' },
+      { titre: 'Entretien (F)', largeur: 13, type: 'montant' },
+      { titre: 'Incidents (F)', largeur: 13, type: 'montant' },
+      { titre: 'Résultat (F)', largeur: 14, type: 'montant' },
+      { titre: 'À récupérer des conducteurs (F)', largeur: 16, type: 'montant' },
+    ],
+    lignes, totaux: [3, 4, 5, 6, 7, 8, 9, 10, 11],
+  }];
+}
+
 // Sujet → titre du fichier, construction, et si la période choisie s'applique
 export const EXPORTS: Record<string, { nom: string; feuilles: (x: Contexte) => Promise<Feuille[]>; parPeriode: boolean }> = {
   paiements: { nom: 'Paiements', feuilles: paiements, parPeriode: true },
@@ -333,6 +365,7 @@ export const EXPORTS: Record<string, { nom: string; feuilles: (x: Contexte) => P
   retards: { nom: 'Retards', feuilles: retards, parPeriode: false },
   investisseurs: { nom: 'Investisseurs', feuilles: investisseurs, parPeriode: false },
   motos: { nom: 'Motos', feuilles: motos, parPeriode: false },
+  rentabilite: { nom: 'Rentabilité des motos', feuilles: rentabilite, parPeriode: false },
   papiers: { nom: 'Papiers des motos', feuilles: papiers, parPeriode: false },
   incidents: { nom: 'Accidents et infractions', feuilles: incidents, parPeriode: true },
   entretiens: { nom: 'Entretien des motos', feuilles: entretiens, parPeriode: true },

@@ -54,6 +54,24 @@ img { display: block; }
 .cadre { display: grid; grid-template-columns: 16rem minmax(0, 1fr); min-height: 100vh; }
 .marque { width: 9rem; height: auto; }
 .marque-lien { display: block; flex: none; border-radius: 6px; }
+
+/* Papiers de la moto, sur le téléphone du conducteur et chez l'investisseur */
+.papiers { display: grid; gap: 0.75rem; }
+.papiers li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--ligne); }
+.papiers li:last-child { border-bottom: 0; padding-bottom: 0; }
+.papiers li > span:nth-child(2) { display: grid; gap: 0.25rem; justify-items: start; }
+
+/* Repère de fiabilité d'un conducteur */
+.fiabilite { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.repere-fiabilite { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.alerte-bloc { box-shadow: inset 3px 0 0 var(--jaune), var(--relief); }
+
+/* Prévision : une barre par semaine */
+.prevision { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0.375rem; height: 7rem; align-items: end; margin-top: 1rem; }
+.prevision li { display: grid; grid-template-rows: 1fr auto; height: 100%; gap: 0.25rem; text-align: center; }
+.prevision i { align-self: end; display: block; border-radius: 4px 4px 0 0; background: var(--encre); opacity: 0.85; }
+.prevision li:nth-child(-n+4) i { background: var(--jaune); opacity: 1; }
+.prevision span { font-size: 0.6875rem; color: var(--texte-doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .menu { background: var(--nuit); color: #fff; padding: 1.5rem 0.75rem 1rem; display: flex; flex-direction: column; gap: 1.5rem; }
 .menu-haut { display: grid; gap: 0.75rem; padding: 0 0.75rem; }
 .menu-haut .rond { display: none; }

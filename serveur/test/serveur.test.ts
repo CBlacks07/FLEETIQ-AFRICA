@@ -1035,3 +1035,144 @@ test('relevés du mois : annoncés le 1er, une seule fois, renvoyables par le ge
   assert.equal((await appeler('patron', 'POST', `/investisseurs/${ids.inv1}/releves/2030-01/envoyer`)).statut, 404);
   assert.equal((await bd.query("SELECT count(*)::int n FROM journal WHERE action = 'releve_envoye' AND investisseur = $1", [ids.inv1])).rows[0].n, 2);
 });
+
+test('papiers, accidents et entretien : historique, alertes, amendes, rentabilité et exports', async () => {
+  aller('2028-05-10T08:00');
+  ids.suivi = (await ok('patron', 'POST', '/conducteurs', { nom: 'Kodjo Suivi', telephone: '91000077' })).id;
+  await connecter('suivi', '91000077');
+  const moto = (await ok('patron', 'POST', '/motos', {
+    plaque: 'TG-SUIVI', chassis: 'CH-SUIVI', marque: 'Haojue', modele: 'Cargo', dateAchat: '2028-05-01', investisseur: ids.inv1,
+  })).id;
+  ids.motoSuivi = moto;
+  await ok('patron', 'POST', '/contrats', { moto, conducteur: ids.suivi, premiereEcheance: '2028-05-13' });
+
+  // Papiers : une assurance qui expire bientôt, une carte grise avec son PDF
+  await ok('patron', 'POST', `/motos/${moto}/papiers`, { type: 'assurance', numero: 'POL-1', organisme: 'NSIA', debut: '2027-06-01', fin: '2028-05-25', montant: 60_000 });
+  await ok('patron', 'POST', `/motos/${moto}/papiers`, unFichier('fichier', new TextEncoder().encode('%PDF-1.4 carte grise'), { type: 'carte_grise', numero: 'CG-1' }));
+  assert.equal((await appeler('patron', 'POST', `/motos/${moto}/papiers`, { type: 'autre' })).statut, 400, 'une autre pièce a besoin d’un nom');
+  assert.equal((await appeler('patron', 'POST', `/motos/${moto}/papiers`, { type: 'vignette', debut: '2028-05-01', fin: '2028-04-01' })).statut, 400);
+  assert.equal((await appeler('inv1', 'POST', `/motos/${moto}/papiers`, { type: 'vignette' })).statut, 403);
+
+  // Incidents : le conducteur du jour est retrouvé ; une amende reste à sa charge
+  await ok('patron', 'POST', `/motos/${moto}/incidents`, { type: 'accident', date: '2028-05-10', description: 'Choc au carrefour', montant: 15_000 });
+  await ok('patron', 'POST', `/motos/${moto}/incidents`, { type: 'infraction', date: '2028-05-10', description: 'Feu rouge', montant: 25_000, charge: 'conducteur' });
+  assert.equal((await appeler('patron', 'POST', `/motos/${moto}/incidents`, { type: 'panne', date: '2028-06-01', description: 'Demain' })).statut, 400);
+  assert.equal((await appeler('patron', 'POST', `/motos/${moto}/incidents`, { type: 'infraction', date: '2028-05-10', description: 'Sans montant', charge: 'conducteur' })).statut, 400);
+  assert.equal((await appeler('patron', 'POST', `/motos/${moto}/incidents`, { type: 'infraction', date: '2028-04-01', description: 'Avant le contrat', montant: 1000, charge: 'conducteur' })).statut, 400, 'personne n’avait la moto');
+
+  // Entretien, prochain passage dans 4 jours
+  await ok('patron', 'POST', `/motos/${moto}/entretiens`, { type: 'vidange', date: '2028-05-09', kilometrage: '12000', prestataire: 'Garage Bè', montant: 8_000, prochain: '2028-05-14' });
+  assert.equal((await appeler('patron', 'POST', `/motos/${moto}/entretiens`, { type: 'vidange', date: '2028-05-09', prochain: '2028-05-01' })).statut, 400);
+
+  const fiche = await ok('patron', 'GET', `/motos/${moto}`);
+  assert.equal(fiche.papiers.length, 2);
+  assert.deepEqual(fiche.incidents.map((i: { conducteur: string }) => i.conducteur), ['Kodjo Suivi', 'Kodjo Suivi']);
+  assert.equal(fiche.entretiens[0].kilometrage, 12_000);
+  assert.deepEqual(
+    [fiche.rentabilite.papiers, fiche.rentabilite.entretien, fiche.rentabilite.incidents, fiche.rentabilite.aRecuperer],
+    [60_000, 8_000, 15_000, 25_000]);
+  assert.equal(fiche.rentabilite.resultat, fiche.rentabilite.commission - fiche.rentabilite.fraisOperateur - 83_000);
+
+  // Accueil : l'assurance et l'entretien à prévoir ; une seule notification par étape, même si la tâche repasse
+  const t = await ok('patron', 'GET', '/tableau');
+  const miennes = t.echeances.filter((e: { plaque: string }) => e.plaque === 'TG-SUIVI').map((e: { quoi: string; passe: boolean }) => [e.quoi, e.passe]);
+  assert.deepEqual(miennes, [['Entretien', false], ['Assurance', false]]);
+  assert.equal(t.prevision.semaines.length, 12);
+  assert.ok(t.prevision.quatre.attendu > 0);
+  const taches = app.get(Taches);
+  const alertes = async () => (await bd.query(
+    "SELECT titre, message FROM notification WHERE cle LIKE 'echeance:%' AND message LIKE '%TG-SUIVI%' ORDER BY titre")).rows;
+  await taches.alerterEcheances();
+  await taches.alerterEcheances();
+  assert.deepEqual((await alertes()).map((n) => n.titre), ['Assurance à renouveler', 'Entretien à prévoir']);
+  aller('2028-05-26T08:00');
+  await taches.alerterEcheances();
+  const apres = await alertes();
+  assert.equal(apres.length, 4, 'puis une fois quand c’est dépassé');
+  assert.ok(apres.some((n) => /TG-SUIVI : Assurance n’est plus valable depuis le 25\/05\/2028/.test(n.message)));
+
+  // Fiche conducteur : ses incidents, l'amende à rembourser, et le repère de fiabilité
+  let c = await ok('patron', 'GET', `/conducteurs/${ids.suivi}`);
+  assert.equal(c.incidents.length, 2);
+  // Il n’a payé aucune de ses deux semaines : à risque, avec toutes les raisons
+  assert.equal(c.fiabilite.niveau, 'risque');
+  assert.deepEqual(c.fiabilite.raisons, ['2 semaines de retard', '2 pénalités en 12 semaines', '2 accidents ou infractions en 6 mois', 'Une amende à rembourser']);
+  const amende = c.incidents.find((i: { aRembourser: boolean }) => i.aRembourser);
+  await ok('patron', 'POST', `/incidents/${amende.id}/rembourse`);
+  assert.equal((await appeler('patron', 'POST', `/incidents/${amende.id}/rembourse`)).statut, 404, 'une seule fois');
+  c = await ok('patron', 'GET', `/conducteurs/${ids.suivi}`);
+  assert.ok(c.incidents.find((i: { id: string }) => i.id === amende.id).rembourseLe);
+  assert.ok(!c.fiabilite.raisons.includes('Une amende à rembourser'));
+  const liste = await ok('patron', 'GET', '/conducteurs');
+  assert.equal(liste.find((x: { id: string }) => x.id === ids.suivi).fiabilite.niveau, 'risque');
+  assert.equal(liste.find((x: { id: string }) => x.id === ids.agent), undefined);
+
+  // Le conducteur a les papiers de sa moto sur son téléphone ; un autre conducteur ne peut pas les ouvrir
+  const accueil = await ok('suivi', 'GET', '/conducteur/accueil');
+  assert.deepEqual(accueil.papiers.map((p: { type: string }) => p.type), ['assurance', 'carte_grise']);
+  const carte = accueil.papiers.find((p: { type: string }) => p.type === 'carte_grise');
+  assert.equal(carte.pdf, true);
+  assert.equal((await appeler('suivi', 'GET', `/fichiers/${carte.fichier}`)).statut, 200);
+  assert.equal((await appeler('cond1', 'GET', `/fichiers/${carte.fichier}`)).statut, 404);
+
+  // L'investisseur voit les papiers et l'entretien de ses motos, pas ceux des autres
+  const vue = await ok('inv1', 'GET', `/investisseur/motos/${moto}`);
+  assert.equal(vue.papiers.length, 2);
+  assert.equal(vue.entretiens.length, 1);
+  assert.equal((await appeler('inv1', 'GET', `/fichiers/${carte.fichier}`)).statut, 200);
+  assert.equal((await appeler('inv1', 'GET', `/investisseur/motos/${ids.moto2}`)).statut, 404, 'pas la moto d’un autre');
+
+  // Exports Excel
+  const { default: lire } = await import('read-excel-file/node');
+  for (const sujet of ['papiers', 'incidents', 'entretiens', 'rentabilite']) {
+    const r = await fetch(`${base}/exports/${sujet}`, { headers: { authorization: `Bearer ${jetons.patron}` } });
+    assert.equal(r.status, 200, sujet);
+    const [feuille] = await lire(Buffer.from(await r.arrayBuffer()));
+    assert.ok(feuille!.data.some((l) => l.includes('TG-SUIVI')), sujet);
+  }
+  const r = await fetch(`${base}/exports/incidents?du=2028-05-11`, { headers: { authorization: `Bearer ${jetons.patron}` } });
+  assert.ok(!(await lire(Buffer.from(await r.arrayBuffer())))[0]!.data.some((l) => l.includes('TG-SUIVI')), 'hors de la période');
+});
+
+test('signalement : le conducteur envoie un problème, le gestionnaire le valide ou le rejette', async () => {
+  aller('2028-05-27T09:00');
+  const avant = (await ok('patron', 'GET', `/motos/${ids.motoSuivi}`)).incidents.length;
+  await ok('suivi', 'POST', '/conducteur/signalements', unFichier('fichier', JPEG, { type: 'panne', description: 'Le moteur cale en montée', lieu: 'Agoè' }));
+  // Touché deux fois : un seul signalement
+  await ok('suivi', 'POST', '/conducteur/signalements', unFichier('fichier', JPEG, { type: 'panne', description: 'Le moteur cale en montée', lieu: 'Agoè' }));
+  await ok('suivi', 'POST', '/conducteur/signalements', { type: 'accident', description: 'Rétroviseur cassé' });
+  assert.equal((await appeler('suivi', 'POST', '/conducteur/signalements', { type: 'panne', description: 'x', date: '2028-06-01' })).statut, 400);
+  assert.equal((await appeler('patron', 'POST', '/conducteur/signalements', { type: 'panne', description: 'x' })).statut, 403);
+  // Un conducteur qui n’a plus de moto (la sienne lui est cédée) ne peut rien signaler
+  assert.equal((await appeler('cond1', 'POST', '/conducteur/signalements', { type: 'panne', description: 'x' })).statut, 409);
+
+  const miens = await ok('suivi', 'GET', '/conducteur/signalements');
+  assert.equal(miens.length, 2);
+  const panne = miens.find((x: { type: string }) => x.type === 'panne');
+  assert.equal((await appeler('suivi', 'GET', `/fichiers/${panne.fichier}`)).statut, 200);
+  assert.equal((await bd.query("SELECT count(*)::int n FROM notification WHERE cle = $1", [`signalement:${panne.id}`])).rows[0].n, 1);
+
+  const t = await ok('patron', 'GET', '/tableau');
+  assert.equal(t.signalements.filter((x: { plaque: string }) => x.plaque === 'TG-SUIVI').length, 2);
+  assert.equal((await ok('patron', 'GET', `/motos/${ids.motoSuivi}`)).signalements.length, 2);
+
+  // Validé : il devient un incident, avec sa photo ; le conducteur est prévenu
+  await ok('patron', 'POST', `/signalements/${panne.id}/valider`, { montant: 5_000, charge: 'conducteur' });
+  assert.equal((await appeler('patron', 'POST', `/signalements/${panne.id}/valider`, {})).statut, 409);
+  const fiche = await ok('patron', 'GET', `/motos/${ids.motoSuivi}`);
+  assert.equal(fiche.incidents.length, avant + 1);
+  const nouveau = fiche.incidents[0];
+  assert.deepEqual([nouveau.type, nouveau.montant, nouveau.aRembourser, nouveau.fichier], ['panne', 5_000, true, panne.fichier]);
+  assert.equal(fiche.signalements.length, 1);
+
+  // Rejeté avec un motif
+  const autre = miens.find((x: { type: string }) => x.type === 'accident');
+  assert.equal((await appeler('patron', 'POST', `/signalements/${autre.id}/rejeter`, {})).statut, 400);
+  await ok('patron', 'POST', `/signalements/${autre.id}/rejeter`, { motif: 'Déjà réparé par le garage' });
+  const apres = await ok('suivi', 'GET', '/conducteur/signalements');
+  assert.deepEqual(apres.map((x: { statut: string }) => x.statut).sort(), ['rejete', 'valide']);
+  assert.equal(apres.find((x: { id: string }) => x.id === autre.id).motif, 'Déjà réparé par le garage');
+  const notes = (await bd.query('SELECT titre FROM notification WHERE utilisateur = $1 ORDER BY id', [ids.suivi])).rows.map((n) => n.titre);
+  assert.ok(notes.includes('Signalement pris en compte') && notes.includes('Signalement non retenu'));
+  assert.equal((await ok('patron', 'GET', '/tableau')).signalements.filter((x: { plaque: string }) => x.plaque === 'TG-SUIVI').length, 0);
+});

@@ -11,6 +11,7 @@ import { ajouterEtape } from './candidatures.js';
 import { ecrire } from './messages.js';
 import { fcfa, Identifiant, instant, jour, journaliser, montant, montantOuTexte, notifier, telephone, texte, Valider } from './commun.js';
 import { horloge } from './config.js';
+import { fiabilite, incidentsPourFiabilite } from './analyses.js';
 import { chargerMotos, estEnCours } from './etats.js';
 import { avecFichier, avecFichiers, PHOTOS, PHOTOS_MAX, TAILLE_MAX, UN_FICHIER } from './fichiers.js';
 import { actualiser, verrouiller } from './paiements.js';
@@ -267,7 +268,11 @@ export class GestionController {
        LEFT JOIN moto m ON m.id = c.moto LEFT JOIN candidature k ON k.conducteur = d.id
        -- Un candidat accepté peut remplacer un conducteur, les autres restent dans Candidatures
        WHERE k.statut IS NULL OR k.statut IN ('active', 'acceptee') ORDER BY u.nom`);
-    return rows;
+    const maintenant = horloge.maintenant();
+    const { motos, incidents } = await this.bd.lire(async (q) => ({
+      motos: await chargerMotos(q, {}, maintenant), incidents: await incidentsPourFiabilite(q),
+    }));
+    return rows.map((c) => ({ ...c, fiabilite: fiabilite(c.id, motos, incidents, maintenant) }));
   }
 
   @Patch('conducteurs/:id/especes') @HttpCode(204)
