@@ -15,7 +15,8 @@ export interface Champ {
   nom: string;
   label: string;
   // 'groupe' n'est pas un champ : un titre de partie, avec son explication dans aide
-  type?: 'text' | 'tel' | 'email' | 'nombre' | 'pourcent' | 'date' | 'instant' | 'texte' | 'choix' | 'fichier' | 'photos' | 'password' | 'ancien-password' | 'groupe';
+  // jours : un nombre de jours, pas un montant
+  type?: 'text' | 'tel' | 'email' | 'nombre' | 'jours' | 'pourcent' | 'date' | 'instant' | 'texte' | 'choix' | 'fichier' | 'photos' | 'password' | 'ancien-password' | 'groupe';
   icone?: NomIcone;
   options?: { valeur: string; label: string }[];
   valeur?: string | number;
@@ -45,7 +46,7 @@ interface Props {
 }
 
 function convertir(champ: Champ, v: string): unknown {
-  if (champ.type === 'nombre') return Number(v.replace(/\s/g, ''));
+  if (champ.type === 'nombre' || champ.type === 'jours') return Number(v.replace(/\s/g, ''));
   if (champ.type === 'pourcent') return Math.round(Number(v.replace(',', '.')) * 100);
   // L'heure de Lomé est l'heure UTC
   if (champ.type === 'instant') return `${v}:00Z`;
@@ -56,6 +57,7 @@ function convertir(champ: Champ, v: string): unknown {
 function relire(champ: Champ, v: unknown): ReactNode {
   switch (champ.type) {
     case 'nombre': return fcfa(v as number);
+    case 'jours': return `${v as number} jour${(v as number) > 1 ? 's' : ''}`;
     case 'pourcent': return `${((v as number) / 100).toLocaleString('fr-FR')} %`;
     case 'date': return date(v as string);
     case 'instant': return dateHeure(v as string);
@@ -85,6 +87,8 @@ function Saisie({ champ, id, choisir }: { champ: Champ; id: string; choisir: (f:
       return <input id={id} name={champ.nom} type="file" required={!champ.facultatif} accept="image/jpeg,image/png,application/pdf" />;
     case 'nombre':
       return <input {...communs} inputMode="numeric" pattern="[0-9\s]+" title="Un montant en chiffres" />;
+    case 'jours':
+      return <input {...communs} inputMode="numeric" pattern="[0-9]{1,2}" title="Un nombre de jours, par exemple 7" />;
     case 'pourcent':
       return <input {...communs} inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" title="Un pourcentage, par exemple 10" />;
     case 'password':

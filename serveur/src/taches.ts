@@ -7,6 +7,7 @@ import { config, horloge } from './config.js';
 import { chargerMotos, somme } from './etats.js';
 import { echeancesParc } from './historique-moto.js';
 import { remplir, texteModele } from './messages.js';
+import { sommesQuiAttendent } from './attente.js';
 import { envoyerRelevesDuMois } from './releves.js';
 import { Sms } from './sms.js';
 
@@ -35,6 +36,7 @@ const PLANNING = [
   { nom: 'alerterGestionnaire', jours: [0], heures: [12], minute: 30, delai: 6 * HEURE },
   { nom: 'alerterEcheances', jours: null, heures: [7], minute: 0, delai: Infinity },
   { nom: 'expirerPaiements', jours: null, heures: null, minute: 15, delai: Infinity },
+  { nom: 'alerterAttente', jours: null, heures: [9], minute: 0, delai: 12 * HEURE },
   { nom: 'envoyerReleves', jours: null, heures: [8], minute: 0, delai: Infinity },
   { nom: 'nettoyer', jours: null, heures: [3], minute: 45, delai: Infinity },
 ] as const;
@@ -138,6 +140,21 @@ export class Taches {
   async expirerPaiements() {
     const limite = new Date(horloge.maintenant().getTime() - JOUR);
     await this.bd.pool.query("UPDATE paiement SET statut = 'echoue' WHERE statut = 'en_attente' AND lance_le < $1", [limite]);
+  }
+
+  // R8 : chaque matin, les sommes qui attendent trop. Par SMS le lundi seulement, pour ne pas lasser
+  @Cron('0 9 * * *', LOME)
+  async alerterAttente() {
+    const maintenant = horloge.maintenant();
+    await this.bd.tx(async (q) => {
+      const liste = await sommesQuiAttendent(q, maintenant);
+      if (!liste.length) return;
+      const noms = liste.slice(0, 3).map((i) => `${i.nom} (${fcfa(i.total)}, ${i.jours} jours)`).join(', ');
+      const plus = liste.length > 3 ? ` et ${liste.length - 3} autre(s)` : '';
+      await notifierGestionnaire(q, 'Reversements en attente',
+        `${liste.length} investisseur(s) attendent depuis trop longtemps : ${noms}${plus}. Total : ${fcfa(somme(liste, (i) => i.total))}.`,
+        { sms: maintenant.getUTCDay() === 1, cle: `attente:${maintenant.toISOString().slice(0, 10)}` });
+    });
   }
 
   // Tous les jours à 8h : ne fait quelque chose que la première semaine du mois

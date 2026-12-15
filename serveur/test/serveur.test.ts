@@ -1220,3 +1220,27 @@ test('fin de contrat : proposition de réinvestir, réponse de l’investisseur,
   assert.equal(fin.statut, 'nouvelle_moto');
   assert.ok(fin.nouvelle_moto);
 });
+
+test('R8 : une somme qui attend trop est signalée au gestionnaire, le délai se règle', async () => {
+  assert.equal((await ok('patron', 'GET', '/parametres')).delaiReversement, 7);
+  assert.equal((await appeler('patron', 'PUT', '/parametres/delai-reversement', { delaiReversement: 0 })).statut, 400);
+  await ok('patron', 'PUT', '/parametres/delai-reversement', { delaiReversement: 10 });
+  assert.equal((await ok('patron', 'GET', '/parametres')).delaiReversement, 10);
+  const liste = await ok('patron', 'GET', '/a-reverser');
+  const attend = liste.find((i: { frequence: string; seuil: number }) => i.frequence === 'semaine');
+  assert.equal(attend.seuil, 10);
+
+  // Un lundi : l'alerte part aussi par SMS, une seule fois dans la journée
+  const taches = app.get(Taches);
+  aller('2028-04-10T09:00');
+  await taches.alerterAttente();
+  await taches.alerterAttente();
+  const { rows } = await bd.query("SELECT message, sms FROM notification WHERE cle = 'attente:2028-04-10'");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].sms, true);
+  assert.match(rows[0].message, /attendent depuis trop longtemps : .+ jours\)/);
+  // Un mardi : dans l'application seulement
+  aller('2028-04-11T09:00');
+  await taches.alerterAttente();
+  assert.equal((await bd.query("SELECT sms FROM notification WHERE cle = 'attente:2028-04-11'")).rows[0].sms, false);
+});

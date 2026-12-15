@@ -116,6 +116,7 @@ const parametres = z.object({
   penalite: z.number().int().min(0).max(1_000_000),
 });
 const collecte = z.object({ collecte: z.string().trim().max(300).default('') });
+const delai = z.object({ delaiReversement: z.number().int().min(1).max(90) });
 const activation = z.object({ actif: z.boolean() });
 
 export async function creerCompte(q: Requeteur, role: Role, p: { nom: string; telephone: string; email?: string | undefined }) {
@@ -563,9 +564,10 @@ export class GestionController {
   }
 
   @Get('parametres')
-  async parametres(): Promise<z.infer<typeof parametres> & z.infer<typeof collecte>> {
+  async parametres(): Promise<z.infer<typeof parametres> & z.infer<typeof collecte> & z.infer<typeof delai>> {
     const { rows: [p] } = await this.bd.pool.query(
-      `SELECT montant_total AS "montantTotal", montant_hebdo AS "montantHebdo", taux_commission AS "tauxCommission", penalite, collecte FROM parametres`);
+      `SELECT montant_total AS "montantTotal", montant_hebdo AS "montantHebdo", taux_commission AS "tauxCommission", penalite, collecte,
+              delai_reversement AS "delaiReversement" FROM parametres`);
     return p;
   }
 
@@ -577,6 +579,15 @@ export class GestionController {
       await q.query('UPDATE parametres SET montant_total = $1, montant_hebdo = $2, taux_commission = $3, penalite = $4',
         [b.montantTotal, b.montantHebdo, b.tauxCommission, b.penalite]);
       await journaliser(q, s.id, 'parametres_modifies', { details: { avant, apres: b } });
+    });
+  }
+
+  @Put('parametres/delai-reversement') @HttpCode(204)
+  async modifierDelai(@Moi() s: Session, @Body(new Valider(delai)) b: z.infer<typeof delai>) {
+    const avant = await this.parametres();
+    await this.bd.tx(async (q) => {
+      await q.query('UPDATE parametres SET delai_reversement = $1', [b.delaiReversement]);
+      await journaliser(q, s.id, 'parametres_modifies', { details: { avant: { delaiReversement: avant.delaiReversement }, apres: b } });
     });
   }
 

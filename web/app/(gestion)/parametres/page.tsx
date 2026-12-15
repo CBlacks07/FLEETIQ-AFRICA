@@ -71,6 +71,18 @@ export default async function PageParametres() {
         <p>Pour entrer d’un coup les motos déjà en circulation : investisseurs, conducteurs, contrats en cours, et ce qui a déjà été payé et reversé.</p>
         <p className="doux">Le fichier est vérifié et le résultat montré avant tout enregistrement.</p>
       </section>
+      {p.delaiReversement !== undefined && (
+        <section className="bloc">
+          <div className="bloc-titre">
+            <h2>Reversements en attente</h2>
+            <Action bouton="Modifier" titre="Délai avant l’alerte" valider="Enregistrer" fait="Délai modifié" methode="PUT" chemin="parametres/delai-reversement"
+              texte="Au-delà, l’accueil et un message vous préviennent qu’un investisseur attend son argent."
+              champs={[{ nom: 'delaiReversement', label: 'Nombre de jours', type: 'jours', valeur: p.delaiReversement, aide: 'Entre 1 et 90 jours.' }]} />
+          </div>
+          <p>Alerte quand une somme due attend depuis plus de <strong>{p.delaiReversement} jours</strong>.</p>
+          <p className="doux">Pour un investisseur payé chaque mois, on compte un mois de plus. Payé à sa demande : pas d’alerte. Le message arrive chaque matin ; par SMS le lundi seulement.</p>
+        </section>
+      )}
       <section className="bloc">
         <div className="bloc-titre">
           <h2>Collecte des espèces</h2>

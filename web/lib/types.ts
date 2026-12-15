@@ -318,6 +318,8 @@ export interface FicheInvestisseur extends Personne, ComptesReversement {
 export interface AReverser extends Personne, ComptesReversement {
   frequence: Frequence;
   total: number;
+  // Au-delà de ce nombre de jours, la somme attend trop ; null : payé à sa demande
+  seuil?: number | null;
   detail: { moto: string; plaque: string; conducteur: { id: string; nom: string } | null; echeance: number; depuis: string; montant: number; jours: number }[];
 }
 
@@ -451,6 +453,7 @@ export interface Parametres {
   tauxCommission: number;
   penalite: number;
   collecte: string;
+  delaiReversement?: number;
 }
 
 export interface PaiementLance {

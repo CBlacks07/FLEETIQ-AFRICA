@@ -12,6 +12,7 @@ import { coutsParMoto, fiabilite, incidentsPourFiabilite, prevision, rentabilite
 import { derniersPapiers, echeancesParc, entretiensMoto, incidentsConducteur, incidentsMoto, papiersMoto } from './historique-moto.js';
 import { signalementsEnAttente } from './signalements.js';
 import { maximum } from './paiements.js';
+import { delaiReversement, seuilAttente } from './attente.js';
 import { texteModele } from './messages.js';
 import { derniersSms, messageRelance } from './relances.js';
 import { calculerReleve, dessinerReleve, periodes } from './releves.js';
@@ -184,6 +185,7 @@ export class VuesGestionnaireController {
         `SELECT u.id, u.nom, u.telephone, i.mode_reversement AS "modeReversement", json_build_object('yas', i.compte_yas, 'flooz', i.compte_flooz, 'banque', i.compte_banque) AS comptes,
                 i.banque, i.titulaire, i.comptes_modifies_le AS "comptesModifiesLe", i.frequence
          FROM investisseur i JOIN utilisateur u ON u.id = i.id`);
+      const delai = await delaiReversement(q);
       const parId = new Map(motos.map((m) => [m.id, m]));
       // Le conducteur qui a payé cette semaine : celui du contrat où se trouve la part
       const conducteur = (moto: string, echeance: number, depuis: Date) => {
@@ -198,6 +200,8 @@ export class VuesGestionnaireController {
           return {
             ...i,
             total: c?.aReverser ?? 0,
+            // Au-delà, la somme attend trop (R8) ; null : payé à sa demande, pas d'alerte
+            seuil: seuilAttente(i.frequence, delai),
             detail: (c?.detail ?? []).map((d) => ({
               ...d, plaque: parId.get(d.moto)?.plaque, conducteur: conducteur(d.moto, d.echeance, d.depuis), jours: Math.floor((maintenant.getTime() - d.depuis.getTime()) / JOUR),
             })),
