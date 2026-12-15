@@ -529,6 +529,10 @@ test('candidature : du dossier au contrat signé', async () => {
 
   const etapes = (await ok('patron', 'GET', `/candidatures/${ids.cand}`)).etapes.map((e: { statut: string }) => e.statut).reverse();
   assert.deepEqual(etapes, ['envoyee', 'complement', 'en_examen', 'acceptee', 'a_signer', 'acceptee', 'a_signer', 'active']);
+  // Chaque changement d'état est annoncé au candidat, dans l'application et par SMS déjà parti
+  const { rows: [n] } = await bd.query('SELECT count(*)::int AS total, count(sms_envoye_le)::int AS partis FROM notification WHERE utilisateur = $1 AND sms', [ids.cand]);
+  assert.ok(n.total >= etapes.length, `${n.total} avis pour ${etapes.length} états`);
+  assert.equal(n.partis, n.total);
 });
 
 test('candidature : refus avec motif, reprise, et remplacement par un candidat accepté', async () => {
@@ -1302,4 +1306,38 @@ test('effacement des données : bloqué tant qu’il y a un contrat ou de l’ar
   // La protection des demandes traitées tient toujours
   await assert.rejects(bd.query("UPDATE demande_profil SET valeur = 'autre' WHERE utilisateur = $1", [ids.cond9]), /protégée/);
   assert.equal((await bd.query("SELECT count(*)::int n FROM journal WHERE action = 'donnees_effacees' AND conducteur = $1", [ids.cond9])).rows[0].n, 1);
+});
+
+test('recette 15.1 : paiement Flooz confirmé, reçu SMS parti aussitôt, mêmes montants partout', async () => {
+  const id = await payerMobile('cond3', 25_000, 'flooz');
+  assert.equal((await ok('cond3', 'GET', `/conducteur/paiements/${id}`)).statut, 'reussi');
+  // Le reçu part avec la confirmation, sans attendre le passage des tâches
+  const { rows: [n] } = await bd.query('SELECT sms_envoye_le FROM notification WHERE cle = $1', [`recu:${id}`]);
+  assert.ok(n?.sms_envoye_le, 'reçu SMS envoyé');
+  const { rows: [u] } = await bd.query('SELECT telephone FROM utilisateur WHERE id = $1', [ids.cond3]);
+  assert.match(sms.at(-1)!.message, /^Reçu 25\s000\sF \(Flooz\)/u);
+  assert.equal(sms.at(-1)!.tel, u.telephone);
+
+  // Le conducteur, l'investisseur et le gestionnaire voient le même total payé
+  // Les jetons des investisseurs ont expiré avec l'horloge avancée : on ouvre une session neuve
+  for (const inv of ['inv1', 'inv2']) {
+    jetons[inv] = randomUUID();
+    await bd.query('INSERT INTO session (jeton_hash, utilisateur, vu_le) VALUES ($1, $2, $3)', [createHash('sha256').update(jetons[inv]!).digest('hex'), ids[inv], horloge.maintenant()]);
+  }
+  const a = await ok('cond3', 'GET', '/conducteur/accueil');
+  const m = await ok('inv2', 'GET', `/investisseur/motos/${ids.moto2}`);
+  const fiche = await ok('patron', 'GET', `/conducteurs/${ids.cond3}`);
+  assert.equal(m.totalPaye, (await ok('patron', 'GET', `/conducteurs/${ids.cond2}`)).contrats[0].totalPaye + a.totalPaye);
+  assert.equal(fiche.contrats[0].totalPaye, a.totalPaye);
+  assert.ok(fiche.paiements.some((p: { id: string; mode: string }) => p.id === id && p.mode === 'flooz'), 'le mode Flooz est gardé');
+
+  // Les reversements affichés tombent juste avec les écritures, chez l'investisseur comme chez le gestionnaire
+  const liste = await ok('patron', 'GET', '/investisseurs');
+  for (const inv of ['inv1', 'inv2']) {
+    const t = await ok(inv, 'GET', '/investisseur/tableau');
+    const ligne = liste.find((i: { id: string }) => i.id === ids[inv]);
+    const { rows: [r] } = await bd.query("SELECT coalesce(sum(montant), 0)::int AS total FROM reversement WHERE investisseur = $1 AND statut <> 'annule'", [ids[inv]]);
+    assert.deepEqual([t.sommesReglees, ligne.reverse], [r.total, r.total], inv);
+    assert.equal(t.resteARecevoir, ligne.aReverser, inv);
+  }
 });

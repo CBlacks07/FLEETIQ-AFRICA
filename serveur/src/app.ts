@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { Module, type INestApplication } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD, NestFactory } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, NestFactory } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { waitUntil } from '@vercel/functions';
@@ -30,6 +30,7 @@ import { ReversementsController } from './reversements.js';
 import { SignalementsController } from './signalements.js';
 import { Sms } from './sms.js';
 import { Taches, TachesController } from './taches.js';
+import { EnvoiImmediat } from './envoi-immediat.js';
 import {
   NotificationsController, VuesConducteurController, VuesEquipeController, VuesGestionnaireController, VuesInvestisseurController,
 } from './vues.js';
@@ -53,6 +54,7 @@ const EN_LIGNE = Boolean(process.env.VERCEL);
     Bd, Sms, Auth, Paiements, Taches,
     { provide: APP_GUARD, useClass: Limite },
     { provide: APP_GUARD, useClass: Garde },
+    { provide: APP_INTERCEPTOR, useClass: EnvoiImmediat },
     { provide: APP_FILTER, useClass: FiltreErreurs },
   ],
 })
