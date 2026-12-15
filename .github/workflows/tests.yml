@@ -65,6 +65,9 @@ jobs:
           AGREGATEUR=simule
           SECRET_WEBHOOK=secret-de-test-pour-la-verification-ci
           SMS=simule
+          # Clés des notifications push, seulement pour les tests
+          VAPID_PUBLIQUE=BGUuj3-7uXl0mLCp0_SISxSEAP5FbqQJctz5NB_WSY8eDf_d-K5uA1iRQv1XxVVRLc7TST8yvzPVMZQCBHbvW-o
+          VAPID_PRIVEE=9PnnhKYAazjUQS1YpIi53AXEr9xBAE9U0r-S8hlQYoA
           # L’empreinte des appareils de confiance a besoin de l’adresse du site
           ORIGINE_WEB=http://localhost:3101
           EOF
