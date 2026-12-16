@@ -73,6 +73,7 @@ export function ImportExcel() {
           <a className="bouton" href="/api/import/modele"><Icone nom="fichier" />Télécharger le modèle</a>
         </div>
         <p>Une feuille par sujet : investisseurs, motos, conducteurs, contrats en cours. La première feuille, « À lire », explique chaque colonne.</p>
+        <p>Pour voir comment le remplir : <a href="/api/import/modele?exemple=oui">télécharger un exemple déjà rempli</a>, avec des personnes inventées.</p>
         <p className="doux">Pour chaque contrat, indiquez ce que le conducteur a déjà payé. Pour chaque investisseur, ce qui lui a déjà été reversé. L’application en déduit les semaines payées, le retard et ce qui reste à reverser.</p>
       </section>
 

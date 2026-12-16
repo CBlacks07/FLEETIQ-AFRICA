@@ -31,7 +31,7 @@ export interface Feuille {
   info: string;
   colonnes: Colonne[];
   lignes?: Valeur[][];
-  // Modèle à remplir : lignes vides déjà mises en forme
+  // Modèle à remplir : lignes vides déjà mises en forme (les premières peuvent venir de lignes, pour un exemple)
   aRemplir?: number;
   // Additionne ces colonnes sur une dernière ligne
   totaux?: number[];
@@ -93,7 +93,8 @@ function lignesFeuille(f: Feuille): Row[] {
       value: c.aide ?? '', fontFamily: POLICE, fontSize: 9, fontStyle: 'italic', textColor: DOUX, backgroundColor: ENCRE_PALE,
       wrap: true, alignVertical: 'top', height: 42, ...bordure,
     })));
-    for (let i = 0; i < f.aRemplir; i++) lignes.push(f.colonnes.map((c) => cellule(null, c)));
+    for (let i = 0; i < f.aRemplir; i++) lignes.push(f.colonnes.map((c, j) => cellule(f.lignes?.[i]?.[j] ?? null, c)));
+    return lignes;
   }
   // Des lignes un peu plus hautes que celles d'Excel, pour respirer
   for (const l of f.lignes ?? []) lignes.push(f.colonnes.map((c, i) => ({ ...(cellule(l[i], c) as object), height: 21 }) as Cell));

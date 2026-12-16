@@ -861,6 +861,16 @@ test('import Excel : on vérifie sans rien garder, puis tout passe d’un coup, 
   const feuilles = (await lire(Buffer.from(await r.arrayBuffer()))).map((f) => f.sheet);
   assert.deepEqual(feuilles, ['À lire', 'Investisseurs', 'Motos', 'Conducteurs', 'Contrats']);
 
+  // L'exemple rempli passe la vérification tel quel, sans rien garder
+  const ex = await fetch(`${base}/import/modele?exemple=oui`, { headers: { authorization: `Bearer ${jetons.patron}` } });
+  assert.equal(ex.status, 200);
+  const fex = new FormData();
+  fex.set('fichier', new Blob([new Uint8Array(await ex.arrayBuffer())]), 'exemple.xlsx');
+  const vex = await ok('patron', 'POST', '/import/verifier', fex);
+  assert.deepEqual(vex.erreurs, []);
+  assert.deepEqual([vex.resume.investisseurs, vex.resume.motos, vex.resume.conducteurs, vex.resume.contrats.length], [2, 3, 3, 3]);
+  assert.equal((await bd.query("SELECT count(*)::int n FROM moto WHERE plaque LIKE '%-EX'")).rows[0].n, 0);
+
   const classeur = (contratsPlaque: string, mode = 'YAS', paye: number | string = 250_000) => ecrire([
     { sheet: 'Investisseurs', data: [
       ['Nom et prénoms', 'Téléphone', 'Date de naissance', 'Adresse', 'Type de pièce', 'Numéro de pièce', 'Pièce valable jusqu’au', 'Reçoit son argent par', 'Numéro YAS', 'Déjà reversé (FCFA)'],

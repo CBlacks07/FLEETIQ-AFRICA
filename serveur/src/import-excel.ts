@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Get, HttpCode, Post, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Controller, Get, HttpCode, Post, Query, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { genererEcheances, type Contrat } from 'moteur-tricycles';
 import { readFile } from 'node:fs/promises';
@@ -10,7 +10,7 @@ import { Bd, type Requeteur } from './bd.js';
 import { dateFr, fcfa, jour, journaliser, montant, telephone, texte } from './commun.js';
 import { horloge } from './config.js';
 import { chargerMotos, chargerReversements, compteInvestisseur } from './etats.js';
-import { classeur, nomFichier, telechargement, type Colonne, type Feuille } from './excel.js';
+import { classeur, nomFichier, telechargement, type Colonne, type Feuille, type Valeur } from './excel.js';
 import { insererConducteur, insererInvestisseur, insererMoto, nouveauConducteur, nouvelInvestisseur, nouvelleMoto } from './gestion.js';
 
 // Reprise des données existantes : investisseurs, motos, conducteurs et contrats en cours, avec ce qui a déjà été payé et reversé.
@@ -93,10 +93,45 @@ const FEUILLES = [
 
 const LOGO = fileURLToPath(new URL('../../images/logo.png', import.meta.url));
 
-async function modele(maintenant: Date): Promise<Buffer> {
+// Un exemple rempli, avec des personnes inventées, pour montrer comment recopier ses comptes.
+// Les dates suivent le jour du téléchargement, pour que l'exemple passe toujours la vérification
+function exemple(maintenant: Date): Record<string, Valeur[][]> {
+  const jour0 = Date.UTC(maintenant.getUTCFullYear(), maintenant.getUTCMonth(), maintenant.getUTCDate());
+  const dans = (jours: number) => new Date(jour0 + jours * 86_400_000);
+  // Le dernier samedi passé
+  const samedi = -((maintenant.getUTCDay() + 1) % 7) - 7;
+  const ne = (a: number, m: number, j: number) => new Date(Date.UTC(a, m - 1, j));
+  return {
+    Investisseurs: [
+      ['Exemple Ama Kokou', '99 00 00 01', '', ne(1978, 4, 12), 'Bè, Lomé', 'CNI', 'EX-0001', dans(4 * 365), 'YAS', '99 00 00 01', '', '', '', '', 'Chaque semaine', 'Exemple Koffi Kokou', '99 00 00 11', 'époux', 150_000],
+      ['Exemple Edem Lawson', '99 00 00 02', 'exemple@exemple.com', ne(1985, 9, 3), 'Agoè, Lomé', 'Passeport', 'EX-0002', dans(6 * 365), 'Banque', '', '', 'Ecobank', 'TG000 00000 00000000000 00', '', 'Chaque mois', '', '', '', 0],
+    ],
+    Motos: [
+      ['TG-0001-EX', 'EXCH000000001', 'Haojue', 'Cargo', dans(samedi - 7 * 20), 1_300_000, '99 00 00 01', ''],
+      ['TG-0002-EX', 'EXCH000000002', 'Haojue', 'Cargo', dans(samedi - 7 * 14), 1_300_000, '99 00 00 01', 'GPS-EX-02'],
+      ['TG-0003-EX', 'EXCH000000003', 'Haojue', 'Cargo', dans(samedi - 7 * 8), '', '99 00 00 02', ''],
+    ],
+    Conducteurs: [
+      ['Exemple Kossi Agbo', '98 00 00 01', 'Adidogomé, Lomé', 'EX-C-0001', 'EX-P-0001', '98 00 00 01', '', 'Exemple Yawa Agbo', '98 00 00 11'],
+      ['Exemple Komi Dosseh', '98 00 00 02', 'Kégué, Lomé', '', '', '', '98 00 00 02', '', ''],
+      ['Exemple Mawuli Ahadji', '98 00 00 03', '', '', '', '', '', '', ''],
+    ],
+    // Le premier contrat suit les réglages ; les deux autres donnent leurs propres montants
+    Contrats: [
+      ['TG-0001-EX', '98 00 00 01', dans(samedi - 7 * 19 - 3), '', '', '', '', 425_000],
+      ['TG-0002-EX', '98 00 00 02', dans(samedi - 7 * 13 - 2), dans(samedi - 7 * 12), 2_250_000, 25_000, 10, 250_000],
+      ['TG-0003-EX', '98 00 00 03', dans(samedi - 7 * 7 - 1), dans(samedi - 7 * 6), 2_400_000, 30_000, 10, 0],
+    ],
+  };
+}
+
+async function modele(maintenant: Date, avecExemple = false): Promise<Buffer> {
+  const ex = avecExemple ? exemple(maintenant) : {};
   const feuilles: Feuille[] = FEUILLES.map((f) => ({
-    nom: f.nom, titre: `${f.titre} à importer`, colonnes: f.champs, aRemplir: 200,
-    info: `${f.but} Colonnes soulignées en jaune : obligatoires. Modèle Fleetiq Africa du ${dateFr(maintenant)}.`,
+    nom: f.nom, titre: `${f.titre} à importer`, colonnes: f.champs, aRemplir: 200, lignes: ex[f.nom],
+    info: avecExemple
+      ? `EXEMPLE avec des personnes inventées : remplacez ces lignes par les vôtres. ${f.but} Colonnes soulignées en jaune : obligatoires.`
+      : `${f.but} Colonnes soulignées en jaune : obligatoires. Modèle Fleetiq Africa du ${dateFr(maintenant)}.`,
   }));
   const tableau = (champs: Champ[]) => [
     ['Colonne', 'Obligatoire', 'Ce qu’il faut mettre'],
@@ -107,6 +142,10 @@ async function modele(maintenant: Date): Promise<Buffer> {
     titre: 'Reprise de vos données dans Fleetiq Africa',
     logo: await readFile(LOGO),
     blocs: [
+      ...(avecExemple ? [
+        { intertitre: 'Ce fichier est un exemple' },
+        { texte: 'Les feuilles sont déjà remplies avec 2 investisseurs, 3 motos, 3 conducteurs et 3 contrats inventés (leurs noms commencent par « Exemple »). Elles montrent comment recopier vos comptes. Effacez ces lignes et mettez les vôtres à la place : ne les importez pas telles quelles.' },
+      ] : []),
       { texte: 'Ce fichier sert à entrer d’un coup les motos déjà en circulation : leurs investisseurs, leurs conducteurs et leurs contrats en cours, avec ce qui a déjà été payé et reversé.' },
       { intertitre: 'Comment faire' },
       { texte: '1. Remplissez les feuilles dans l’ordre : Investisseurs, Motos, Conducteurs, puis Contrats. Une ligne par personne, moto ou contrat. Ne changez pas les titres des colonnes.' },
@@ -451,12 +490,14 @@ const UN_EXCEL = { limits: { fileSize: 5 * 1024 * 1024, files: 1 } };
 export class ImportController {
   constructor(private readonly bd: Bd) {}
 
+  // ?exemple=oui : le même modèle, déjà rempli avec un exemple
   @Get('modele')
-  async modele() {
+  async modele(@Query('exemple') exemple?: string) {
     const maintenant = horloge.maintenant();
-    return new StreamableFile(await modele(maintenant), {
+    const avecExemple = exemple === 'oui';
+    return new StreamableFile(await modele(maintenant, avecExemple), {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      disposition: telechargement(nomFichier('Modèle d’import', maintenant)),
+      disposition: telechargement(nomFichier(avecExemple ? 'Exemple d’import rempli' : 'Modèle d’import', maintenant)),
     });
   }
 
