@@ -9,11 +9,13 @@ import { Marque } from './marque';
 import { Quitter } from './quitter';
 import { Recherche } from './recherche';
 
-const TITRES = ['Pilotage', 'Parc', 'Suivi'];
+// Rangé par usage : ce qu'on fait chaque jour, les personnes, les motos, les rapports. Les réglages à part, en bas, et Mon compte sous votre nom
 const GROUPES = [
-  [['/', 'Accueil', 'accueil'], ['/retards', 'Retards', 'alerte'], ['/a-reverser', 'À reverser', 'reverser'], ['/caisse', 'Caisse des agents', 'caisse']],
-  [['/candidatures', 'Candidatures', 'candidature'], ['/motos', 'Motos', 'moto'], ['/conducteurs', 'Conducteurs', 'conducteur'], ['/investisseurs', 'Investisseurs', 'investisseurs']],
-  [['/demandes', 'Demandes de modification', 'candidature'], ['/journal', 'Journal', 'journal'], ['/exports', 'Exports Excel', 'fichier'], ['/notifications', 'Notifications', 'message'], ['/parametres', 'Réglages', 'reglages'], ['/compte', 'Mon compte', 'conducteur']],
+  ['Aujourd’hui', [['/', 'Accueil', 'accueil'], ['/retards', 'Retards', 'alerte'], ['/a-reverser', 'À reverser', 'reverser'], ['/caisse', 'Caisse des agents', 'caisse']]],
+  ['Personnes', [['/candidatures', 'Candidatures', 'candidature'], ['/conducteurs', 'Conducteurs', 'conducteur'], ['/investisseurs', 'Investisseurs', 'investisseurs'], ['/demandes', 'Demandes', 'message']]],
+  ['Parc', [['/motos', 'Motos', 'moto']]],
+  ['Rapports', [['/journal', 'Journal', 'journal'], ['/exports', 'Exports Excel', 'fichier']]],
+  ['', [['/parametres', 'Réglages', 'reglages']]],
 ] as const;
 
 interface Props { nom: string; nonLues: number; candidatures: number; demandes: number; retards: number; aReverser: number }
@@ -42,12 +44,16 @@ export function Menu({ nom, nonLues, candidatures, demandes, retards, aReverser 
         <span onClick={() => setOuvert(false)}><Marque clair lien='/' /></span>
         <span className="espace">Espace gestionnaire</span>
         <Recherche />
+        <Link className="cloche" href="/notifications" prefetch={false} onClick={() => setOuvert(false)} aria-current={actif('/notifications')}
+          aria-label={nonLues ? `Notifications, ${nonLues} non lues` : 'Notifications'} title="Notifications">
+          <Icone nom="cloche" />{nonLues > 0 && <span className="compteur" aria-hidden>{nonLues > 99 ? '99+' : nonLues}</span>}
+        </Link>
         <button type="button" className="rond" aria-label={ouvert ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}><Icone nom={ouvert ? 'fermer' : 'menu'} /></button>
       </div>
       <div className={`menu-liste ${ouvert ? 'ouverte' : ''}`}>
-        {GROUPES.map((pages, i) => (
-          <div className="menu-groupe" key={pages[0][0]}>
-            <span className="menu-titre" aria-hidden>{TITRES[i]}</span>
+        {GROUPES.map(([titre, pages]) => (
+          <div className={titre ? 'menu-groupe' : 'menu-groupe menu-reglages'} key={pages[0][0]}>
+            {titre && <span className="menu-titre" aria-hidden>{titre}</span>}
             <ul>
               {pages.map(([lien, label, icone]) => (
                 <li key={lien}>
@@ -57,14 +63,18 @@ export function Menu({ nom, nonLues, candidatures, demandes, retards, aReverser 
                     {lien === '/a-reverser' && aReverser > 0 && <span className="compteur">{aReverser}<span className="cache"> investisseurs à payer</span></span>}
                     {lien === '/candidatures' && candidatures > 0 && <span className="compteur">{candidatures}<span className="cache"> nouvelles</span></span>}
                     {lien === '/demandes' && demandes > 0 && <span className="compteur">{demandes}<span className="cache"> en attente</span></span>}
-                    {lien === '/notifications' && nonLues > 0 && <span className="compteur">{nonLues}<span className="cache"> non lues</span></span>}
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
         ))}
-        <div className="menu-pied"><span className="initiales" aria-hidden>{initiales(nom)}</span><span className="qui"><strong>{nom}</strong><span>Gestionnaire</span></span><Quitter /></div>
+        <div className="menu-pied">
+          <Link className="menu-moi" href="/compte" prefetch={false} onClick={() => setOuvert(false)} aria-current={actif('/compte')}>
+            <span className="initiales" aria-hidden>{initiales(nom)}</span><span className="qui"><strong>{nom}</strong><span>Mon compte</span></span>
+          </Link>
+          <Quitter />
+        </div>
       </div>
     </nav>
     {/* Sur téléphone : les pages de tous les jours sous le pouce */}

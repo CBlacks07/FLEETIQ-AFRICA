@@ -8,7 +8,7 @@ import { ChampRecherche } from '@/composants/recherche';
 import { BlocPrevision, LienMoto, TYPES_SIGNALEMENT } from '@/composants/suivi';
 import { api } from '@/lib/api';
 import { fcfa, prenom } from '@/lib/format';
-import type { AReverser, Caisse, Conducteur, Investisseur, MotoAvecInvestisseur, Reinvestissement, StatutMoto, Tableau as TableauDeBord } from '@/lib/types';
+import type { AReverser, Caisse, Conducteur, DemandeProfilGestion, Investisseur, LigneCandidature, MotoAvecInvestisseur, Reinvestissement, StatutMoto, Tableau as TableauDeBord } from '@/lib/types';
 
 export const metadata = { title: 'Accueil' };
 
@@ -52,6 +52,12 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
   ]);
   // Un serveur pas encore relancé ne connaît pas les réinvestissements : l'accueil s'affiche quand même
   const reinvestir = await api<Reinvestissement[]>('reinvestissements').catch(() => []);
+  // Les compteurs de « À faire » ne doivent jamais empêcher l'accueil de s'afficher
+  const [candidatures, profils, effacements] = await Promise.all([
+    api<LigneCandidature[]>('candidatures').catch(() => []), api<DemandeProfilGestion[]>('demandes-profil').catch(() => []), api<unknown[]>('effacements').catch(() => []),
+  ]);
+  const nouvelles = candidatures.filter((c) => c.statut === 'envoyee').length;
+  const demandes = profils.length + effacements.length;
   const { semaine, reversements, retards } = t;
   const debut = new Date(semaine.debut);
   const taux = semaine.tauxRecouvrement ?? 0;
@@ -66,13 +72,20 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
     for (const [k, val] of [...q]) if (val === 'semaines' || val === 'tous') q.delete(k);
     return q.size ? `/?${q}` : '/';
   };
-  type Priorite = { lien: string; icone: NomIcone; couleur: string; montant: number; label: string; bouton: string };
-  const toutes: Priorite[] = [
-    { lien: '/retards', icone: 'alerte', couleur: 'mauvais', montant: retards.montant + retards.penalites, label: `${pluriel(retards.motos, 'conducteur')} en retard`, bouton: 'Relancer' },
-    { lien: '/a-reverser', icone: 'reverser', couleur: '', montant: reversements.aReverser, label: `${pluriel(aPayer, 'investisseur')} à payer`, bouton: 'Reverser' },
-    { lien: '/caisse', icone: 'caisse', couleur: 'attention', montant: caisse.total, label: `Espèces chez ${pluriel(agents, 'agent')}`, bouton: 'Voir' },
+  // Ce qui attend une action aujourd'hui, de la plus urgente à la moins urgente
+  type Tache = { cle: string; lien: string; icone: NomIcone; couleur: string; titre: string; texte: string; bouton: string; rouge?: boolean };
+  const taches: Tache[] = [
+    ...(retards.montant + retards.penalites > 0 ? [{ cle: 'retards', lien: '/retards', icone: 'alerte' as const, couleur: 'mauvais', titre: fcfa(retards.montant + retards.penalites), texte: `${pluriel(retards.motos, 'conducteur')} en retard`, bouton: 'Relancer' }] : []),
+    ...t.signalements.map((s) => ({ cle: s.id, lien: `/motos/${s.moto}`, icone: 'alerte' as const, couleur: 'mauvais', titre: `${s.plaque} : ${TYPES_SIGNALEMENT[s.type]}`,
+      texte: `Signalé par ${s.conducteur}. ${s.description.length > 90 ? `${s.description.slice(0, 87)}…` : s.description}`, bouton: 'Ouvrir' })),
+    ...(reversements.aReverser > 0 ? [{ cle: 'reverser', lien: '/a-reverser', icone: 'reverser' as const, couleur: '', titre: fcfa(reversements.aReverser), texte: `${pluriel(aPayer, 'investisseur')} à payer`, bouton: 'Reverser' }] : []),
+    ...(caisse.total > 0 ? [{ cle: 'caisse', lien: '/caisse', icone: 'caisse' as const, couleur: 'attention', titre: fcfa(caisse.total), texte: `Espèces chez ${pluriel(agents, 'agent')}`, bouton: 'Voir' }] : []),
+    ...(nouvelles > 0 ? [{ cle: 'candidatures', lien: '/candidatures', icone: 'candidature' as const, couleur: '', titre: pluriel(nouvelles, 'candidature'), texte: 'Dossiers envoyés, à examiner', bouton: 'Examiner' }] : []),
+    ...(demandes > 0 ? [{ cle: 'demandes', lien: '/demandes', icone: 'message' as const, couleur: '', titre: pluriel(demandes, 'demande'), texte: 'Changement de profil ou effacement des données', bouton: 'Traiter' }] : []),
+    ...t.echeances.map((e) => ({ cle: e.cle, lien: `/motos/${e.moto}`, icone: (e.sorte === 'papier' ? 'fichier' : 'reglages') as NomIcone, couleur: e.passe ? 'mauvais' : 'attention',
+      titre: `${e.plaque} : ${e.quoi}`, rouge: e.passe, bouton: 'Ouvrir',
+      texte: e.sorte === 'papier' ? (e.passe ? `Expiré depuis le ${jourFr(e.date)}` : `Expire le ${jourFr(e.date)}`) : (e.passe ? `En retard, prévu le ${jourFr(e.date)}` : `Prévu le ${jourFr(e.date)}`) })),
   ];
-  const priorites = toutes.filter((x) => x.montant > 0);
   const statuts = Object.keys(STATUTS_MOTO) as StatutMoto[];
   const totalMotos = statuts.reduce((a, s) => a + t.motos[s], 0);
 
@@ -93,6 +106,26 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
         </div>
         <span className="badge-echeance"><Icone nom="horloge" />{echeance(debut, new Date())}</span>
       </header>
+
+      <section className="bloc a-faire">
+        <div className="bloc-titre">
+          <h2>À faire aujourd’hui</h2>
+          {taches.length > 0 && <span className="doux">{pluriel(taches.length, 'point')} à traiter</span>}
+        </div>
+        {taches.length ? (
+          <ul className="priorites">
+            {taches.map((x) => (
+              <li key={x.cle}>
+                <span className={`pastille ${x.couleur}`}><Icone nom={x.icone} /></span>
+                <span><strong>{x.titre}</strong><span className={x.rouge ? 'rouge' : 'doux'}>{x.texte}</span></span>
+                <Link className="bouton petit" href={x.lien} prefetch={false}>{x.bouton}</Link>
+              </li>
+            ))}
+          </ul>
+        ) : <Vide icone="valide">Rien d’urgent. Tout est à jour.</Vide>}
+      </section>
+
+      {reinvestir.length > 0 && <PropositionsReinvestir liste={reinvestir} investisseurs={investisseurs} />}
 
       <div className="cartes-cles">
         <section className="carte-cle sombre" aria-label="Encaissé cette semaine">
@@ -121,79 +154,6 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
             : <span className="doux">Reversé cette semaine : {fcfa(reversements.reverseCetteSemaine)}</span>}
         </Link>
       </div>
-
-      <div className="rangee rangee-graphique">
-        <section className="bloc">
-          <div className="bloc-titre">
-            <h2>Encaissements</h2>
-            <div className="legende-graphique">
-              <span><i className="momo" />Mobile money</span>
-              <span><i className="especes" />Espèces</span>
-              <span><i className="attendu" />Attendu</span>
-              <span className="bascule">
-                <Link href={lien({ vue: 'semaines' })} scroll={false} aria-current={vue === 'semaines' ? 'true' : undefined}>8 semaines</Link>
-                <Link href={lien({ vue: 'mois' })} scroll={false} aria-current={vue === 'mois' ? 'true' : undefined}>12 mois</Link>
-              </span>
-            </div>
-          </div>
-          <GraphiqueEncaissements periodes={t.historique[vue]} vue={vue} />
-        </section>
-        <section className="bloc">
-          <h2>Priorités</h2>
-          {priorites.length ? (
-            <ul className="priorites">
-              {priorites.map((x) => (
-                <li key={x.lien}>
-                  <span className={`pastille ${x.couleur}`}><Icone nom={x.icone} /></span>
-                  <span><strong>{fcfa(x.montant)}</strong><span className="doux">{x.label}</span></span>
-                  <Link className="bouton petit" href={x.lien}>{x.bouton}</Link>
-                </li>
-              ))}
-            </ul>
-          ) : <Vide icone="valide">Rien d’urgent. Tout est à jour.</Vide>}
-        </section>
-      </div>
-
-      {reinvestir.length > 0 && <PropositionsReinvestir liste={reinvestir} investisseurs={investisseurs} />}
-
-      {(t.echeances.length > 0 || t.signalements.length > 0) && (
-        <section className="bloc">
-          <div className="bloc-titre">
-            <div>
-              <h2>À suivre sur les motos</h2>
-              <p className="doux petit">Les problèmes signalés par les conducteurs, les papiers qui expirent dans les 30 jours et les entretiens prévus dans la semaine. Touchez une moto pour agir.</p>
-            </div>
-          </div>
-          <ul className="priorites">
-            {t.signalements.map((s) => (
-              <li key={s.id}>
-                <span className="pastille mauvais"><Icone nom="alerte" /></span>
-                <span>
-                  <strong>{s.plaque} : {TYPES_SIGNALEMENT[s.type]}</strong>
-                  <span className="doux">Signalé par {s.conducteur}. {s.description.length > 90 ? `${s.description.slice(0, 87)}…` : s.description}</span>
-                </span>
-                <LienMoto id={s.moto} />
-              </li>
-            ))}
-            {t.echeances.map((e) => (
-              <li key={`${e.cle}`}>
-                <span className={`pastille ${e.passe ? 'mauvais' : 'attention'}`}><Icone nom={e.sorte === 'papier' ? 'fichier' : 'reglages'} /></span>
-                <span>
-                  <strong>{e.plaque} : {e.quoi}</strong>
-                  <span className={e.passe ? 'rouge' : 'doux'}>
-                    {e.sorte === 'papier'
-                      ? (e.passe ? `Expiré depuis le ${jourFr(e.date)}` : `Expire le ${jourFr(e.date)}`)
-                      : (e.passe ? `En retard, prévu le ${jourFr(e.date)}` : `Prévu le ${jourFr(e.date)}`)}
-                  </span>
-                </span>
-                <Link className="bouton petit" href={`/motos/${e.moto}`} prefetch={false}>Ouvrir</Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <BlocPrevision p={t.prevision} />
 
       <div className="rangee">
         <section className="bloc" id="parc">
@@ -232,7 +192,40 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
         </section>
       </div>
 
-      <div className="rangee">
+      {/* Les chiffres pour prendre du recul : repliés, ils n'encombrent pas la journée */}
+      <details className="analyses">
+        <summary>
+          <span><strong>Analyses</strong><span className="doux">Encaissements, prévision des semaines à venir, votre commission, état des motos</span></span>
+          <Icone nom="bas" />
+        </summary>
+        <div className="analyses-contenu">
+        <div className="rangee rangee-graphique">
+          <section className="bloc">
+            <div className="bloc-titre">
+              <h2>Encaissements</h2>
+              <div className="legende-graphique">
+                <span><i className="momo" />Mobile money</span>
+                <span><i className="especes" />Espèces</span>
+                <span><i className="attendu" />Attendu</span>
+                <span className="bascule">
+                  <Link href={lien({ vue: 'semaines' })} scroll={false} aria-current={vue === 'semaines' ? 'true' : undefined}>8 semaines</Link>
+                  <Link href={lien({ vue: 'mois' })} scroll={false} aria-current={vue === 'mois' ? 'true' : undefined}>12 mois</Link>
+                </span>
+              </div>
+            </div>
+            <GraphiqueEncaissements periodes={t.historique[vue]} vue={vue} />
+          </section>
+          <section className="bloc">
+            <div className="bloc-titre"><h2>Motos, {totalMotos}</h2><Link href="/motos">Toutes</Link></div>
+            <div className="repartition" role="img" aria-label={statuts.map((s) => `${STATUTS_MOTO[s]} ${t.motos[s]}`).join(', ')}>
+              {statuts.filter((s) => t.motos[s] > 0).map((s) => <i key={s} className={COULEURS[s]} style={{ flexGrow: t.motos[s] }} />)}
+            </div>
+            <ul className="repartition-legende">
+              {statuts.map((s) => <li key={s}><Link href={`/motos?statut=${s}`}><i className={COULEURS[s]} />{STATUTS_MOTO[s]}<strong>{t.motos[s]}</strong></Link></li>)}
+            </ul>
+          </section>
+        </div>
+        <BlocPrevision p={t.prevision} />
         <section className="bloc">
           <div className="bloc-titre"><h2>Votre commission nette</h2><span className="doux petit">après frais mobile money</span></div>
           <dl className="commission">
@@ -244,16 +237,8 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
             ))}
           </dl>
         </section>
-        <section className="bloc">
-          <div className="bloc-titre"><h2>Motos, {totalMotos}</h2><Link href="/motos">Toutes</Link></div>
-          <div className="repartition" role="img" aria-label={statuts.map((s) => `${STATUTS_MOTO[s]} ${t.motos[s]}`).join(', ')}>
-            {statuts.filter((s) => t.motos[s] > 0).map((s) => <i key={s} className={COULEURS[s]} style={{ flexGrow: t.motos[s] }} />)}
-          </div>
-          <ul className="repartition-legende">
-            {statuts.map((s) => <li key={s}><Link href={`/motos?statut=${s}`}><i className={COULEURS[s]} />{STATUTS_MOTO[s]}<strong>{t.motos[s]}</strong></Link></li>)}
-          </ul>
-        </section>
-      </div>
+        </div>
+      </details>
     </>
   );
 }
