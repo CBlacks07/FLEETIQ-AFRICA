@@ -1,5 +1,4 @@
 import { Action } from './action';
-import { Vide } from './affichage';
 import { api } from '@/lib/api';
 import { dateHeure, FREQUENCES, MODES, telephone } from '@/lib/format';
 import type { ChampProfil, DemandeProfil, Profil } from '@/lib/types';
@@ -35,7 +34,6 @@ export async function MonProfil() {
     : [['Pièce d’identité', p.pieceIdentite], ['Permis de conduire', p.permis], ['Numéro YAS', p.yas], ['Numéro Flooz', p.flooz], ['Garant', p.garantNom], ['Téléphone du garant', p.garantTelephone]];
   return (
     <>
-      <h1>Paramètres</h1>
       <section className="bloc">
         <div>
           <h2>Mon profil</h2>
@@ -83,9 +81,10 @@ export async function MonProfil() {
           {autres.filter(([k, v]) => v || p.role !== 'investisseur' || !k.startsWith('Compte')).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || 'Non renseigné'}</dd></div>)}
         </dl>
       </section>
-      <section className="bloc">
-        <h2>Mes demandes</h2>
-        {p.demandes.length ? (
+      {/* Seulement s'il y a eu des demandes : un bloc vide n'aide personne */}
+      {p.demandes.length > 0 && (
+        <section className="bloc">
+          <h2>Mes demandes</h2>
           <ul className="demandes">
             {p.demandes.map((d) => (
               <li key={d.id}>
@@ -98,8 +97,8 @@ export async function MonProfil() {
               </li>
             ))}
           </ul>
-        ) : <Vide icone="reglages">Aucune demande pour l’instant.</Vide>}
-      </section>
+        </section>
+      )}
     </>
   );
 }

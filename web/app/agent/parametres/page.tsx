@@ -1,16 +1,14 @@
-import { CetAppareil } from '@/composants/application';
-import { MesAppareils } from '@/composants/mes-appareils';
+import { ParametresEspace } from '@/composants/parametres-espace';
 import { api } from '@/lib/api';
 import { telephone } from '@/lib/format';
 
 export const metadata = { title: 'Paramètres' };
 
 // L'agent voit son compte et gère ses téléphones. Son nom et son numéro se changent avec le gestionnaire
-export default async function Parametres() {
-  const moi = await api<{ nom: string; telephone: string }>('auth/moi');
+export default async function Parametres({ searchParams }: { searchParams: Promise<{ onglet?: string }> }) {
+  const [{ onglet }, moi] = await Promise.all([searchParams, api<{ nom: string; telephone: string }>('auth/moi')]);
   return (
-    <>
-      <h1>Paramètres</h1>
+    <ParametresEspace espace="agent" onglet={onglet}>
       <section className="bloc">
         <div>
           <h2>Mon compte</h2>
@@ -22,8 +20,6 @@ export default async function Parametres() {
           <div><dt>Rôle</dt><dd>Agent d’encaissement</dd></div>
         </dl>
       </section>
-      <MesAppareils retour="/agent/parametres" />
-      <CetAppareil />
-    </>
+    </ParametresEspace>
   );
 }

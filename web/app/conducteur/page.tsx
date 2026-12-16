@@ -130,7 +130,7 @@ export default async function Accueil() {
       )}
       {dernieres.length > 0 && (
         <section className="bloc">
-          <div className="bloc-titre"><h2>{dernieres.length} dernières semaines</h2><a href="#carnet">Le carnet</a></div>
+          <h2>{dernieres.length} dernières semaines</h2>
           <ol className="dix">
             {dernieres.map((e, i) => (
               <li key={e.numero} style={{ '--i': i } as React.CSSProperties} className={`${e.statut} ${e.numero === courante ? 'courante' : ''}`} title={`Semaine ${e.numero}, ${date(e.date)}`}>
@@ -138,6 +138,18 @@ export default async function Accueil() {
               </li>
             ))}
           </ol>
+          {/* Le carnet entier est replié : il était affiché une deuxième fois en bas de la page */}
+          <details className="voir-carnet" id="carnet">
+            <summary>Voir tout le carnet ({a.echeances.length} semaines)</summary>
+            <Carnet echeances={a.echeances} enCours={enCours} />
+          </details>
+        </section>
+      )}
+      {/* Contrat pas encore commencé : pas de semaines passées, on montre le carnet tel quel */}
+      {!dernieres.length && a.echeances.length > 0 && (
+        <section className="bloc" id="carnet">
+          <h2>Votre carnet</h2>
+          <Carnet echeances={a.echeances} enCours={enCours} />
         </section>
       )}
       {enCours && a.especesAutorisees && (
@@ -169,10 +181,6 @@ export default async function Accueil() {
           <MesSignalements liste={signalements} />
         </section>
       )}
-      <section className="bloc" id="carnet">
-        <h2>Votre carnet</h2>
-        <Carnet echeances={a.echeances} enCours={enCours} />
-      </section>
     </>
   );
 }
