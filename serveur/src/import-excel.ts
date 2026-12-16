@@ -111,7 +111,7 @@ async function modele(maintenant: Date): Promise<Buffer> {
       { intertitre: 'Comment faire' },
       { texte: '1. Remplissez les feuilles dans l’ordre : Investisseurs, Motos, Conducteurs, puis Contrats. Une ligne par personne, moto ou contrat. Ne changez pas les titres des colonnes.' },
       { texte: '2. Les motos sont reliées à leur investisseur par son numéro de téléphone, et les contrats à leur moto par la plaque et à leur conducteur par son téléphone.' },
-      { texte: '3. Dans Fleetiq Africa, ouvrez Paramètres, puis Importer depuis Excel, et choisissez ce fichier. L’application vérifie tout et vous montre le résultat sans rien enregistrer.' },
+      { texte: '3. Dans Fleetiq Africa, ouvrez Réglages, puis l’onglet Reprise des données, et choisissez ce fichier. L’application vérifie tout et vous montre le résultat sans rien enregistrer.' },
       { texte: '4. Corrigez les lignes signalées s’il y en a, puis importez. Tout est enregistré d’un coup, ou rien si une erreur reste.' },
       { intertitre: 'Ce que fait l’application' },
       { texte: 'Le montant « Déjà payé » couvre les semaines dans l’ordre, de la première à la plus récente. Les semaines passées qu’il ne couvre pas apparaissent en retard, sans pénalité : les pénalités ne comptent qu’à partir de l’import.' },

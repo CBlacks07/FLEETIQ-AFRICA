@@ -13,7 +13,7 @@ export default async function PageModeleContrat() {
   const [actuelle] = m.versions;
   return (
     <>
-      <Entete titre="Modèle de contrat" retour={['/parametres', 'Paramètres']}
+      <Entete titre="Modèle de contrat" retour={['/parametres', 'Réglages']}
         texte={`Version ${actuelle!.version} en vigueur. Une modification crée une nouvelle version : les contrats déjà sortis gardent la leur.`} />
       <EditeurContrat key={actuelle!.version} texte={m.texte} champs={m.champs} conducteurs={m.conducteurs} />
       <section className="bloc">

@@ -13,7 +13,7 @@ const TITRES = ['Pilotage', 'Parc', 'Suivi'];
 const GROUPES = [
   [['/', 'Accueil', 'accueil'], ['/retards', 'Retards', 'alerte'], ['/a-reverser', 'À reverser', 'reverser'], ['/caisse', 'Caisse des agents', 'caisse']],
   [['/candidatures', 'Candidatures', 'candidature'], ['/motos', 'Motos', 'moto'], ['/conducteurs', 'Conducteurs', 'conducteur'], ['/investisseurs', 'Investisseurs', 'investisseurs']],
-  [['/demandes', 'Demandes de modification', 'candidature'], ['/journal', 'Journal', 'journal'], ['/exports', 'Exports Excel', 'fichier'], ['/notifications', 'Notifications', 'message'], ['/parametres', 'Paramètres', 'reglages']],
+  [['/demandes', 'Demandes de modification', 'candidature'], ['/journal', 'Journal', 'journal'], ['/exports', 'Exports Excel', 'fichier'], ['/notifications', 'Notifications', 'message'], ['/parametres', 'Réglages', 'reglages'], ['/compte', 'Mon compte', 'conducteur']],
 ] as const;
 
 interface Props { nom: string; nonLues: number; candidatures: number; demandes: number; retards: number; aReverser: number }

@@ -41,7 +41,7 @@ export function PropositionsReinvestir({ liste, investisseurs }: { liste: Reinve
               {(r.statut === 'a_proposer' || r.statut === 'pas_maintenant') && (
                 <Action bouton={r.statut === 'a_proposer' ? 'Proposer par SMS' : 'Proposer à nouveau'} style={r.statut === 'a_proposer' ? 'principal' : 'leger'}
                   chemin={`reinvestissements/${r.id}/proposer`} titre={`Proposer une nouvelle moto à ${r.investisseur.nom} ?`} valider="Envoyer le SMS" fait="Proposition envoyée"
-                  texte={`Il recevra un SMS rappelant que la moto ${r.plaque} lui a rapporté ${fcfa(r.gain)}, et pourra répondre « oui » ou « pas maintenant » dans son application. Le texte se modifie dans Paramètres, Messages SMS.`} />
+                  texte={`Il recevra un SMS rappelant que la moto ${r.plaque} lui a rapporté ${fcfa(r.gain)}, et pourra répondre « oui » ou « pas maintenant » dans son application. Le texte se modifie dans Réglages, Messages SMS.`} />
               )}
               <AjouterMoto investisseurs={investisseurs} investisseur={r.investisseur.id} reinvestissement={r.id} bouton="Ajouter sa nouvelle moto" style="leger" />
               <Action bouton="Laisser tomber" style="leger" chemin={`reinvestissements/${r.id}/ecarter`} titre="Laisser tomber cette proposition ?" valider="Laisser tomber" fait="Proposition retirée"

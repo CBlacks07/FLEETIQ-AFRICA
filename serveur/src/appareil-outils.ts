@@ -37,7 +37,7 @@ export async function confierAppareil(q: Requeteur, utilisateur: string, cle: st
   if (deja.n > 0) {
     await notifier(q, utilisateur, 'Nouvel appareil connecté',
       `${nom} vient de se connecter à votre compte. Si ce n’est pas vous, ${deja.role === 'gestionnaire'
-        ? 'retirez cet appareil dans Paramètres et changez votre mot de passe tout de suite.'
+        ? 'retirez cet appareil dans Mon compte et changez votre mot de passe tout de suite.'
         : 'prévenez le gestionnaire tout de suite.'}`);
   }
   return { id, cle: nouvelle, pret: false };
