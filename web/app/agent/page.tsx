@@ -4,6 +4,7 @@ import { Icone } from '@/composants/icone';
 import { api } from '@/lib/api';
 import { contient, fcfa, initiales } from '@/lib/format';
 import type { Caisse, Encaissement } from '@/lib/types';
+import { MontantAnime } from '@/composants/montant-anime';
 
 export const metadata = { title: 'Encaisser' };
 
@@ -15,7 +16,7 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
     <>
       <h1>Encaisser</h1>
       <section className="semaine">
-        <div><h2>Dans votre caisse</h2><p className="du">{fcfa(caisse.total)}</p></div>
+        <div><h2>Dans votre caisse</h2><p className="du"><MontantAnime valeur={caisse.total} /></p></div>
         {caisse.total > 0 && <p>À remettre au gestionnaire. <Link href="/agent/caisse">Voir le détail</Link></p>}
       </section>
       <section className="bloc">

@@ -8,6 +8,7 @@ import { ListePapiers, MesSignalements, SignalerProbleme } from '@/composants/su
 import { api } from '@/lib/api';
 import { date, fcfa, MODES, rythme } from '@/lib/format';
 import type { AccueilConducteur, Candidature, ContratASigner, Signalement } from '@/lib/types';
+import { MontantAnime } from '@/composants/montant-anime';
 
 export const metadata = { title: 'Mon contrat' };
 
@@ -47,7 +48,7 @@ function AFaire({ a }: { a: AccueilConducteur }) {
         <span className="badge-etat bon">Vous êtes à jour</span>
         <div>
           <h2>Prochain paiement</h2>
-          <p className="du">{p ? fcfa(p.reste) : fcfa(0)}</p>
+          <p className="du"><MontantAnime valeur={p ? p.reste : 0} /></p>
           {p && <p className="doux">{p.reste > 0 ? `Avant le samedi ${date(p.date)} à 17h.` : `La semaine du ${date(p.date)} est déjà couverte par votre avance.`}</p>}
         </div>
         {a.maximum > 0 && <Operateurs a={a} />}
@@ -61,7 +62,7 @@ function AFaire({ a }: { a: AccueilConducteur }) {
       </span>
       <div>
         <h2>À payer maintenant</h2>
-        <p className="du">{fcfa(a.montantDu)}</p>
+        <p className="du"><MontantAnime valeur={a.montantDu} /></p>
       </div>
       {enRetard && (
         <ul className="morceaux">

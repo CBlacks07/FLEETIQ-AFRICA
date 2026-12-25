@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { TransitionPage } from '@/composants/transition-page';
 import { Menu } from '@/composants/menu';
 import { api, moiDans } from '@/lib/api';
 import type { DemandeProfilGestion, LigneCandidature, Notification } from '@/lib/types';
@@ -15,7 +16,7 @@ export default async function Gestion({ children }: { children: ReactNode }) {
   return (
     <div className="cadre">
       <Menu nom={moi.nom} nonLues={notifications.filter((n) => !n.lu).length} candidatures={candidatures.filter((c) => c.statut === 'envoyee').length} demandes={demandes.length + effacements.length} retards={compteurs.retards} aReverser={compteurs.aReverser} />
-      <main className="page">{children}</main>
+      <TransitionPage><main className="page">{children}</main></TransitionPage>
     </div>
   );
 }

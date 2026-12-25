@@ -8,6 +8,7 @@ import { Icone } from './icone';
 import { Marque } from './marque';
 import { Quitter } from './quitter';
 import { Recherche } from './recherche';
+import { Repere } from './transition-page';
 
 // Rangé par usage : ce qu'on fait chaque jour, les personnes, les motos, les rapports. Les réglages à part, en bas, et Mon compte sous votre nom
 const GROUPES = [
@@ -58,7 +59,7 @@ export function Menu({ nom, nonLues, candidatures, demandes, retards, aReverser 
               {pages.map(([lien, label, icone]) => (
                 <li key={lien}>
                   <Link href={lien} prefetch={false} onClick={() => setOuvert(false)} aria-current={actif(lien)}>
-                    <Icone nom={icone} />{label}
+                    {actif(lien) && <Repere nom="repere-menu" />}<Icone nom={icone} />{label}
                     {lien === '/retards' && retards > 0 && <span className="compteur">{retards}<span className="cache"> en retard</span></span>}
                     {lien === '/a-reverser' && aReverser > 0 && <span className="compteur">{aReverser}<span className="cache"> investisseurs à payer</span></span>}
                     {lien === '/candidatures' && candidatures > 0 && <span className="compteur">{candidatures}<span className="cache"> nouvelles</span></span>}
@@ -79,13 +80,13 @@ export function Menu({ nom, nonLues, candidatures, demandes, retards, aReverser 
     </nav>
     {/* Sur téléphone : les pages de tous les jours sous le pouce */}
     <nav className="bas barre-gestion" aria-label="Raccourcis">
-      <Link href='/' prefetch={false} aria-current={actif('/')}><Icone nom="accueil" />Accueil</Link>
+      <Link href='/' prefetch={false} aria-current={actif('/')}>{actif('/') && <Repere nom="repere-bas" />}<Icone nom="accueil" />Accueil</Link>
       <Link href="/retards" prefetch={false} aria-current={actif("/retards")}>
-        <Icone nom="alerte" />Retards
+        {actif('/retards') && <Repere nom="repere-bas" />}<Icone nom="alerte" />Retards
         {retards > 0 && <span className="compteur">{retards}<span className="cache"> en retard</span></span>}
       </Link>
       <Link href="/a-reverser" prefetch={false} aria-current={actif("/a-reverser")}>
-        <Icone nom="reverser" />À reverser
+        {actif('/a-reverser') && <Repere nom="repere-bas" />}<Icone nom="reverser" />À reverser
         {aReverser > 0 && <span className="compteur">{aReverser}<span className="cache"> investisseurs à payer</span></span>}
       </Link>
       <button type="button" onClick={() => window.dispatchEvent(new Event('ouvrir-recherche'))}><Icone nom="chercher" />Rechercher</button>

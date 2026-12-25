@@ -7,7 +7,7 @@ import { Icone, type NomIcone } from './icone';
 import { VoirPlus } from './onglets';
 
 export function Retour({ lien, children }: { lien: string; children: ReactNode }) {
-  return <Link className="retour" href={lien}><Icone nom="retour" />{children}</Link>;
+  return <Link className="retour" href={lien} transitionTypes={['retour']}><Icone nom="retour" />{children}</Link>;
 }
 
 export function Vide({ icone, children }: { icone: NomIcone; children: ReactNode }) {

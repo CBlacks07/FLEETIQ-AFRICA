@@ -193,7 +193,7 @@ export function Action({ bouton, icone, titre = bouton, texte, encart, valider =
             {pret
               ? <button type="button" className="bouton" disabled={envoi} onClick={() => { setErreur(''); setPret(null); }}>Modifier</button>
               : <button type="button" className="bouton" disabled={envoi} onClick={() => setOuvert(false)}>Fermer</button>}
-            <button className={`bouton ${style === 'danger' && derniere ? 'danger plein' : 'principal'}`} disabled={envoi}>
+            <button className={`bouton ${style === 'danger' && derniere ? 'danger plein' : 'principal'}`} disabled={envoi} aria-busy={envoi}>
               {envoi ? 'Envoi…' : derniere ? valider : 'Continuer'}
             </button>
           </div>

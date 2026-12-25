@@ -6,6 +6,7 @@ import { RepondreReinvestir } from '@/composants/reinvestir';
 import { api } from '@/lib/api';
 import { date, fcfa, MODES, moisAbrege, prenom } from '@/lib/format';
 import type { Frequence, Reversement, SemaineMoto, TableauInvestisseur } from '@/lib/types';
+import { MontantAnime } from '@/composants/montant-anime';
 
 export const metadata = { title: 'Mon investissement' };
 
@@ -48,7 +49,7 @@ export default async function Accueil() {
       <section className="semaine portefeuille">
         <div>
           <p className="doux"><strong>Bonjour {prenom(moi.nom)}</strong>, reste à recevoir</p>
-          <p className="du">{fcfa(enAttente + t.revenusAVenir)}</p>
+          <p className="du"><MontantAnime valeur={enAttente + t.revenusAVenir} /></p>
           {t.resteARecevoir < 0 && <p>Un paiement déjà reversé a été annulé. Les {fcfa(-t.resteARecevoir)} de trop seront déduits des prochains reversements.</p>}
         </div>
         <dl className="deux">

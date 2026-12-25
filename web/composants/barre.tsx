@@ -6,6 +6,7 @@ import { initiales } from '@/lib/format';
 import { Icone } from './icone';
 import { Marque } from './marque';
 import { Quitter } from './quitter';
+import { Repere } from './transition-page';
 
 const PAGES = {
   agent: [['', 'Encaisser', 'billet'], ['/caisse', 'Ma caisse', 'caisse'], ['/retards', 'Retards', 'alerte'], ['/notifications', 'Messages', 'message'], ['/parametres', 'Paramètres', 'reglages']],
@@ -31,7 +32,7 @@ export function Barre({ espace, nom, nonLues, candidat }: Props) {
         {/* Un candidat n'a pas encore de paiements */}
         {PAGES[espace].filter(([fin]) => !candidat || fin !== '/paiements').map(([fin, label, icone]) => (
           <Link key={fin} href={`/${espace}${fin}`} prefetch={false} aria-current={fin === courant ? 'page' : undefined}>
-            <Icone nom={icone} />{label}
+            {fin === courant && <Repere nom="repere-bas" />}<Icone nom={icone} />{label}
             {fin === '/notifications' && nonLues > 0 && <span className="compteur">{nonLues}<span className="cache"> non lus</span></span>}
           </Link>
         ))}

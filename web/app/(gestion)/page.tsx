@@ -9,6 +9,7 @@ import { BlocPrevision, LienMoto, TYPES_SIGNALEMENT } from '@/composants/suivi';
 import { api } from '@/lib/api';
 import { fcfa, prenom } from '@/lib/format';
 import type { AReverser, Caisse, Conducteur, DemandeProfilGestion, Investisseur, LigneCandidature, MotoAvecInvestisseur, Reinvestissement, StatutMoto, Tableau as TableauDeBord } from '@/lib/types';
+import { MontantAnime } from '@/composants/montant-anime';
 
 export const metadata = { title: 'Accueil' };
 
@@ -129,26 +130,26 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
 
       <div className="cartes-cles">
         <section className="carte-cle sombre" aria-label="Encaissé cette semaine">
-          <div className="anneau" style={{ '--taux': `${taux}%` } as React.CSSProperties} role="img" aria-label={`${taux} % payés`}><span>{taux} %</span></div>
+          <div className="anneau" style={{ '--taux': `${taux}%` } as React.CSSProperties} role="img" aria-label={`${taux} % payés`}><span><MontantAnime valeur={taux} format="pourcent" /></span></div>
           <div>
             <span className="doux">Encaissé cette semaine</span>
-            <strong>{fcfa(semaine.couvert)}</strong>
+            <strong><MontantAnime valeur={semaine.couvert} /></strong>
             <span>{semaine.attendu > 0 ? `sur ${fcfa(semaine.attendu)} attendus` : 'Aucun paiement attendu'}</span>
           </div>
         </section>
         <Link className="carte-cle" href="/?parc=du#parc">
           <span className="doux">Reste à encaisser</span>
-          <strong>{fcfa(semaine.resteAEncaisser)}</strong>
+          <strong><MontantAnime valeur={semaine.resteAEncaisser} /></strong>
           <span className="doux">{compte.du + compte.tard > 0 ? `${pluriel(compte.du + compte.tard, 'moto')} ${compte.du + compte.tard > 1 ? 'doivent' : 'doit'} encore payer` : 'Tout le monde a payé'}</span>
         </Link>
         <Link className={`carte-cle ${retards.motos > 0 ? 'alerte' : ''}`} href="/retards">
           <span className="doux">En retard</span>
-          <strong>{fcfa(retards.montant)}</strong>
+          <strong><MontantAnime valeur={retards.montant} /></strong>
           <span className="doux">{retards.motos > 0 ? `${pluriel(retards.motos, 'moto')}, ${fcfa(retards.penalites)} de pénalités` : 'Aucun retard'}</span>
         </Link>
         <Link className="carte-cle" href="/a-reverser">
           <span className="doux">À reverser</span>
-          <strong>{fcfa(reversements.aReverser)}</strong>
+          <strong><MontantAnime valeur={reversements.aReverser} /></strong>
           {reversements.enAttentePlusDe7Jours > 0
             ? <span className="rouge">{fcfa(reversements.enAttentePlusDe7Jours)} en attente depuis plus de 7 jours</span>
             : <span className="doux">Reversé cette semaine : {fcfa(reversements.reverseCetteSemaine)}</span>}
