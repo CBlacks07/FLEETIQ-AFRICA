@@ -49,9 +49,9 @@ export function prevision(motos: MotoCalculee[], debutSemaine: Date, historique:
     return { debut, attendu };
   });
   const attenduAvant = somme(historique, (h) => h.attendu);
-  const recuAvant = somme(historique, (h) => h.mobile + h.especes);
-  // Plus de 100 % veut dire que des retards ont été rattrapés : on reste prudent
-  const taux = attenduAvant > 0 ? Math.min(recuAvant / attenduAvant, 1) : null;
+  // Comme sur le graphique : une avance ou un retard rattrapé ne compte pas au-delà de ce que la semaine attendait
+  const recuAvant = somme(historique, (h) => Math.min(h.attendu, h.mobile + h.especes));
+  const taux = attenduAvant > 0 ? recuAvant / attenduAvant : null;
   const total = (n: number) => somme(liste.slice(0, n), (s) => s.attendu);
   return {
     semaines: liste,

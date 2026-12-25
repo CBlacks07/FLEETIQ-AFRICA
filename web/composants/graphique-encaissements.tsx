@@ -28,7 +28,10 @@ export function GraphiqueEncaissements({ periodes, vue }: { periodes: PeriodeEnc
   const longNom = (p: PeriodeEncaissement) => vue === 'semaines' ? `Semaine ${numeroSemaine(p.debut)}` : `${MOIS[new Date(p.debut).getUTCMonth()]} ${new Date(p.debut).getUTCFullYear()}`;
   const total = periodes.slice(0, -1);
   const attendu = total.reduce((a, p) => a + p.attendu, 0);
-  const recu = total.reduce((a, p) => a + p.mobile + p.especes, 0);
+  // Le taux dit quelle part de l'attendu est arrivée : une avance ou un retard rattrapé
+  // ne compte pas au-delà de ce que la période attendait, sinon le taux dépasse 100 %
+  const couvert = total.reduce((a, p) => a + Math.min(p.attendu, p.mobile + p.especes), 0);
+  const enPlus = total.reduce((a, p) => a + Math.max(0, p.mobile + p.especes - p.attendu), 0);
   return (
     <>
       <div className="graphique" aria-hidden>
@@ -62,7 +65,8 @@ export function GraphiqueEncaissements({ periodes, vue }: { periodes: PeriodeEnc
         <tbody>{periodes.map((p) => <tr key={p.debut}><td>{longNom(p)}</td><td>{fcfa(p.mobile)}</td><td>{fcfa(p.especes)}</td><td>{fcfa(p.attendu)}</td></tr>)}</tbody>
       </table></div>
       <p className="doux petit">
-        {attendu > 0 ? <>Taux moyen sur les {total.length} {vue === 'semaines' ? 'semaines terminées' : 'mois terminés'} : <strong>{Math.round((recu / attendu) * 100)} %</strong>. </> : null}
+        {attendu > 0 ? <>Taux moyen sur les {total.length} {vue === 'semaines' ? 'semaines terminées' : 'mois terminés'} : <strong>{Math.round((couvert / attendu) * 100)} %</strong> de l’attendu est arrivé. </> : null}
+        {attendu > 0 && enPlus > 0 ? <>En plus : {fcfa(enPlus)} d’avance ou de retard rattrapé. </> : null}
         {vue === 'semaines' ? 'La semaine en cours n’est pas terminée.' : 'Le mois en cours n’est pas terminé.'}
       </p>
     </>

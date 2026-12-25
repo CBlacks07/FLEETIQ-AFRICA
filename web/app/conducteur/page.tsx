@@ -131,7 +131,7 @@ export default async function Accueil() {
       )}
       {dernieres.length > 0 && (
         <section className="bloc">
-          <h2>{dernieres.length} dernières semaines</h2>
+          <h2>{dernieres.length > 1 ? `${dernieres.length} dernières semaines` : 'Dernière semaine'}</h2>
           <ol className="dix">
             {dernieres.map((e, i) => (
               <li key={e.numero} style={{ '--i': i } as React.CSSProperties} className={`${e.statut} ${e.numero === courante ? 'courante' : ''}`} title={`Semaine ${e.numero}, ${date(e.date)}`}>
