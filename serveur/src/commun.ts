@@ -35,6 +35,8 @@ export const telephone = z
   .transform((v) => v.replace(/[\s.-]/g, '').replace(/^00/, '+'))
   .transform((v) => (/^\d{8}$/.test(v) ? `+228${v}` : v))
   .pipe(z.string().regex(/^\+\d{8,15}$/, 'Numéro de téléphone invalide'));
+// IMEI d'un boîtier GPS : 15 chiffres, parfois 16
+export const imei = z.string().transform((v) => v.replace(/[\s.-]/g, '')).pipe(z.string().regex(/^\d{15,16}$/, 'Le numéro IMEI a 15 chiffres (parfois 16), sans lettre'));
 export const texte = z.string().trim().min(1, 'Champ obligatoire').max(500);
 export const montant = z.number().int().positive().max(100_000_000);
 // Quand un fichier est joint, les nombres arrivent en texte
@@ -49,6 +51,8 @@ const CONFLITS: Record<string, string> = {
   utilisateur_telephone_key: 'Ce numéro de téléphone a déjà un compte',
   moto_plaque_key: 'Cette plaque est déjà enregistrée',
   moto_chassis_key: 'Ce numéro de châssis est déjà enregistré',
+  moto_gps_imei_unique: 'Ce boîtier GPS (IMEI) est déjà sur une autre moto',
+  moto_gps_puce_unique: 'Ce numéro de puce est déjà sur le boîtier d’une autre moto',
   un_contrat_en_cours_par_moto: 'Cette moto a déjà un contrat en cours',
   un_contrat_en_cours_par_conducteur: 'Ce conducteur a déjà un contrat en cours',
   reference_operateur_unique: 'Cette référence opérateur est déjà enregistrée',

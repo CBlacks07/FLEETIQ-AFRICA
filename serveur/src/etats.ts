@@ -38,7 +38,8 @@ export interface MotoCalculee {
   modele: string;
   dateAchat: string;
   prixAchat: number;
-  gpsId: string | null;
+  gpsImei: string | null;
+  gpsPuce: string | null;
   photos: string[];
   investisseur: { id: string; nom: string };
   statut: StatutMoto;
@@ -140,7 +141,7 @@ export async function chargerMotos(
     else if (calcules.some((c) => c.statut === 'solde')) statut = 'cedee';
     return {
       id: m.id, plaque: m.plaque, chassis: m.chassis, marque: m.marque, modele: m.modele, dateAchat: m.achat,
-      prixAchat: m.prix_achat, gpsId: m.gps_id, photos: m.photos, investisseur: { id: m.investisseur, nom: m.investisseur_nom },
+      prixAchat: m.prix_achat, gpsImei: m.gps_imei, gpsPuce: m.gps_puce, photos: m.photos, investisseur: { id: m.investisseur, nom: m.investisseur_nom },
       statut, contrats: calcules, enCours,
     };
   });

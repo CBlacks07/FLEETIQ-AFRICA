@@ -11,7 +11,8 @@ const LIGNE = '#D5DED9';
 const DOUX = '#5E6B66';
 const POLICE = 'Calibri';
 
-export type TypeColonne = 'texte' | 'telephone' | 'date' | 'montant' | 'nombre' | 'pourcent';
+// code : une suite de chiffres gardée en texte (IMEI…), qu'Excel ne doit pas arrondir
+export type TypeColonne = 'texte' | 'telephone' | 'code' | 'date' | 'montant' | 'nombre' | 'pourcent';
 export type Valeur = string | number | Date | null | undefined;
 
 export interface Colonne {
@@ -41,7 +42,7 @@ export interface Feuille {
 export const LIGNE_TITRES = 4;
 
 const FORMATS: Partial<Record<TypeColonne, string>> = {
-  date: 'dd/mm/yyyy', montant: '#,##0', nombre: '#,##0', pourcent: '0.0" %"', telephone: '@',
+  date: 'dd/mm/yyyy', montant: '#,##0', nombre: '#,##0', pourcent: '0.0" %"', telephone: '@', code: '@',
 };
 
 const bordure = { borderStyle: 'thin', borderColor: LIGNE } as const;
@@ -52,7 +53,7 @@ const alignement = (c: Colonne) => c.type === 'montant' ? 'right' as const : c.t
 function cellule(v: Valeur, c: Colonne, gras = false): Cell {
   const style = { ...bordure, fontFamily: POLICE, fontSize: 11, alignVertical: 'center' as const, align: alignement(c), indent: 1, ...(gras && { fontWeight: 'bold' as const }) };
   const format = FORMATS[c.type ?? 'texte'];
-  if (v === null || v === undefined || v === '') return { ...style, ...(format && { format, type: c.type === 'date' ? Date : c.type === 'telephone' ? String : Number }) } as Cell;
+  if (v === null || v === undefined || v === '') return { ...style, ...(format && { format, type: c.type === 'date' ? Date : c.type === 'telephone' || c.type === 'code' ? String : Number }) } as Cell;
   if (v instanceof Date) return { ...style, value: v, type: Date, format: FORMATS.date! };
   if (typeof v === 'number') return { ...style, value: v, type: Number, ...(format && { format }) };
   if (c.type === 'telephone') return { ...style, value: lisible(v), type: String, format: '@' };

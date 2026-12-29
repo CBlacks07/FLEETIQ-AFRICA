@@ -58,7 +58,8 @@ const MOTOS: Champ[] = [
   { cle: 'dateAchat', titre: 'Date d’achat', largeur: 14, type: 'date', obligatoire: true, aide: 'JJ/MM/AAAA' },
   { cle: 'prixAchat', titre: 'Prix d’achat (FCFA)', largeur: 16, type: 'montant', aide: '1 300 000 si vide' },
   { cle: 'investisseur', titre: 'Téléphone de l’investisseur', largeur: 18, type: 'telephone', obligatoire: true, aide: 'Investisseur de la feuille Investisseurs ou déjà enregistré' },
-  { cle: 'gpsId', titre: 'Boîtier GPS', largeur: 16, aide: 'Numéro du boîtier, facultatif' },
+  { cle: 'gpsImei', titre: 'IMEI du boîtier GPS', largeur: 20, type: 'code', aide: '15 chiffres, sur l’étiquette du boîtier. Facultatif' },
+  { cle: 'gpsPuce', titre: 'Puce du boîtier GPS', largeur: 17, type: 'telephone', aide: 'Numéro de la carte SIM du boîtier. Facultatif' },
 ];
 
 const CONDUCTEURS: Champ[] = [
@@ -107,9 +108,9 @@ function exemple(maintenant: Date): Record<string, Valeur[][]> {
       ['Exemple Edem Lawson', '99 00 00 02', 'exemple@exemple.com', ne(1985, 9, 3), 'Agoè, Lomé', 'Passeport', 'EX-0002', dans(6 * 365), 'Banque', '', '', 'Ecobank', 'TG000 00000 00000000000 00', '', 'Chaque mois', '', '', '', 0],
     ],
     Motos: [
-      ['TG-0001-EX', 'EXCH000000001', 'Haojue', 'Cargo', dans(samedi - 7 * 20), 1_300_000, '99 00 00 01', ''],
-      ['TG-0002-EX', 'EXCH000000002', 'Haojue', 'Cargo', dans(samedi - 7 * 14), 1_300_000, '99 00 00 01', 'GPS-EX-02'],
-      ['TG-0003-EX', 'EXCH000000003', 'Haojue', 'Cargo', dans(samedi - 7 * 8), '', '99 00 00 02', ''],
+      ['TG-0001-EX', 'EXCH000000001', 'Haojue', 'Cargo', dans(samedi - 7 * 20), 1_300_000, '99 00 00 01', '', ''],
+      ['TG-0002-EX', 'EXCH000000002', 'Haojue', 'Cargo', dans(samedi - 7 * 14), 1_300_000, '99 00 00 01', '999999000000002', '97 00 00 02'],
+      ['TG-0003-EX', 'EXCH000000003', 'Haojue', 'Cargo', dans(samedi - 7 * 8), '', '99 00 00 02', '999999000000003', ''],
     ],
     Conducteurs: [
       ['Exemple Kossi Agbo', '98 00 00 01', 'Adidogomé, Lomé', 'EX-C-0001', 'EX-P-0001', '98 00 00 01', '', 'Exemple Yawa Agbo', '98 00 00 11'],
@@ -188,7 +189,7 @@ function convertir(v: unknown, c: Champ): unknown {
   }
   switch (c.type) {
     case 'date': return enJour(v);
-    case 'telephone': return typeof v === 'number' ? String(v) : String(v).trim();
+    case 'telephone': case 'code': return typeof v === 'number' ? String(v) : String(v).trim();
     case 'montant': return typeof v === 'number' ? v : /^[\d\s.]+$/.test(String(v).trim()) ? Number(String(v).replace(/[\s.]/g, '')) : String(v);
     case 'pourcent': {
       const n = typeof v === 'number' ? v : Number(String(v).replace('%', '').replace(',', '.').trim());
@@ -323,6 +324,8 @@ async function lireFichier(contenu: Buffer, erreurs: ErreurImport[]): Promise<Lu
   for (const x of lu.motos) {
     unique(`plaque:${x.b.plaque}`, 'Motos', x.ligne, 'Plaque', 'Plaque');
     unique(`chassis:${x.b.chassis}`, 'Motos', x.ligne, 'Numéro de châssis', 'Châssis');
+    if (x.b.gpsImei) unique(`imei:${x.b.gpsImei}`, 'Motos', x.ligne, 'IMEI du boîtier GPS', 'IMEI');
+    if (x.b.gpsPuce) unique(`puce:${x.b.gpsPuce}`, 'Motos', x.ligne, 'Puce du boîtier GPS', 'Numéro de puce');
   }
   for (const x of lu.contrats) {
     unique(`contrat-moto:${x.b.plaque}`, 'Contrats', x.ligne, 'Plaque', 'Cette moto a déjà un contrat :');
@@ -349,11 +352,14 @@ async function enregistrer(q: Requeteur, s: Session, lu: Lu, maintenant: Date, e
     const x = [...lu.investisseurs.map((i) => ({ ...i, f: 'Investisseurs' })), ...lu.conducteurs.map((c) => ({ ...c, f: 'Conducteurs' }))].find((y) => y.b.telephone === t)!;
     erreurs.push({ feuille: x.f, ligne: x.ligne, colonne: 'Téléphone', message: 'Ce numéro a déjà un compte dans l’application' });
   }
-  const { rows: motosExistantes } = await q.query('SELECT plaque, chassis FROM moto WHERE plaque = ANY($1) OR chassis = ANY($2)',
-    [lu.motos.map((m) => m.b.plaque), lu.motos.map((m) => m.b.chassis)]);
+  const { rows: motosExistantes } = await q.query(
+    'SELECT plaque, chassis, gps_imei, gps_puce FROM moto WHERE plaque = ANY($1) OR chassis = ANY($2) OR gps_imei = ANY($3) OR gps_puce = ANY($4)',
+    [lu.motos.map((m) => m.b.plaque), lu.motos.map((m) => m.b.chassis), lu.motos.map((m) => m.b.gpsImei), lu.motos.map((m) => m.b.gpsPuce)]);
   for (const m of lu.motos) {
     if (motosExistantes.some((e) => e.plaque === m.b.plaque)) erreurs.push({ feuille: 'Motos', ligne: m.ligne, colonne: 'Plaque', message: 'Cette plaque est déjà enregistrée' });
     else if (motosExistantes.some((e) => e.chassis === m.b.chassis)) erreurs.push({ feuille: 'Motos', ligne: m.ligne, colonne: 'Numéro de châssis', message: 'Ce châssis est déjà enregistré' });
+    else if (m.b.gpsImei && motosExistantes.some((e) => e.gps_imei === m.b.gpsImei)) erreurs.push({ feuille: 'Motos', ligne: m.ligne, colonne: 'IMEI du boîtier GPS', message: 'Ce boîtier est déjà sur une autre moto' });
+    else if (m.b.gpsPuce && motosExistantes.some((e) => e.gps_puce === m.b.gpsPuce)) erreurs.push({ feuille: 'Motos', ligne: m.ligne, colonne: 'Puce du boîtier GPS', message: 'Ce numéro de puce est déjà sur une autre moto' });
   }
   if (erreurs.length) return null;
 

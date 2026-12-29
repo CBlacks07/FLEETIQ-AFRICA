@@ -8,7 +8,7 @@ import { Onglets, ongletActif, VoirPlus } from '@/composants/onglets';
 import { BlocRentabilite, SignalementsATraiter } from '@/composants/suivi';
 import { Tableau } from '@/composants/tableau';
 import { api } from '@/lib/api';
-import { date, dateHeure, fcfa, MODES, rythme } from '@/lib/format';
+import { date, dateHeure, fcfa, MODES, rythme, telephone } from '@/lib/format';
 import type { Conducteur, Contrat, ContratGenere, FicheMoto, Paiement } from '@/lib/types';
 
 export const metadata = { title: 'Fiche moto' };
@@ -110,6 +110,12 @@ export default async function PageMoto({ params, searchParams }: { params: Promi
               texte={`La moto n’aura plus de conducteur et le compte de ${enCours.conducteur.nom} sera désactivé.`} />
           </>
         )}>
+          <Action bouton="Boîtier GPS" icone="moto" titre="Boîtier GPS de la moto" valider="Enregistrer" fait="Boîtier enregistré" methode="PATCH" chemin={`motos/${id}/boitier`}
+            texte="Pour un boîtier remplacé, mettez les numéros du nouveau. Videz les deux cases si la moto n’a plus de boîtier."
+            champs={[
+              { nom: 'gpsImei', label: 'IMEI du boîtier', facultatif: true, valeur: moto.gpsImei ?? '', aide: '15 chiffres, sur l’étiquette. Ou envoyez IMEI# par SMS à la puce : le boîtier répond avec.' },
+              { nom: 'gpsPuce', label: 'Numéro de la puce', type: 'tel', facultatif: true, valeur: moto.gpsPuce ?? '', aide: 'La carte SIM glissée dans le boîtier : c’est à ce numéro qu’on envoie les commandes.' },
+            ]} />
           <Action bouton="Noter une relance" icone="message" valider="Enregistrer" fait="Relance notée" chemin={`motos/${id}/evenements`} fixe={{ type: 'relance' }}
             texte="Un accident, une infraction ou une panne se notent dans l’onglet Papiers et entretien."
             champs={[{ nom: 'note', label: 'Note', type: 'texte' }]} />
@@ -195,7 +201,8 @@ export default async function PageMoto({ params, searchParams }: { params: Promi
                 { label: 'Châssis', valeur: moto.chassis },
                 { label: 'Achetée le', valeur: date(moto.dateAchat) },
                 { label: 'Prix d’achat', valeur: fcfa(moto.prixAchat) },
-                { label: 'Boîtier GPS', valeur: moto.gpsId ?? 'Non renseigné' },
+                { label: 'IMEI du boîtier GPS', valeur: moto.gpsImei?.replace(/(\d{3})(?=\d)/g, '$1 ') ?? 'Non renseigné' },
+                { label: 'Puce du boîtier', valeur: moto.gpsPuce ? telephone(moto.gpsPuce) : 'Non renseignée' },
               ]} />
             </section>
             <BlocRentabilite r={moto.rentabilite} />

@@ -11,7 +11,7 @@ import { ajouterEtape } from './candidatures.js';
 import { ecrire } from './messages.js';
 import { fermerReinvestissement } from './reinvestissements.js';
 import { documentSigne } from './signature.js';
-import { fcfa, Identifiant, instant, jour, journaliser, montant, montantOuTexte, notifier, telephone, texte, Valider } from './commun.js';
+import { fcfa, Identifiant, imei, instant, jour, journaliser, montant, montantOuTexte, notifier, telephone, texte, Valider } from './commun.js';
 import { horloge } from './config.js';
 import { fiabilite, incidentsPourFiabilite } from './analyses.js';
 import { chargerMotos, estEnCours } from './etats.js';
@@ -85,9 +85,16 @@ export const nouvelleMoto = z.object({
   dateAchat: jour,
   prixAchat: montantOuTexte.default(1_300_000),
   investisseur: z.uuid(),
-  gpsId: texte.optional(),
+  gpsImei: imei.optional(),
+  gpsPuce: telephone.optional(),
   // La moto achetée suite à une proposition de réinvestissement
   reinvestissement: z.uuid().optional(),
+});
+// Un champ vidé retire le numéro
+const vide = z.literal('').transform(() => undefined);
+const boitierGps = z.object({
+  gpsImei: z.union([vide, imei]).optional(),
+  gpsPuce: z.union([vide, telephone]).optional(),
 });
 const nouveauContrat = z.object({
   moto: z.uuid(),
@@ -152,9 +159,9 @@ export async function insererConducteur(q: Requeteur, b: z.infer<typeof nouveauC
 
 export async function insererMoto(q: Requeteur, b: z.infer<typeof nouvelleMoto>): Promise<string> {
   const { rows: [m] } = await q.query(
-    `INSERT INTO moto (plaque, chassis, marque, modele, date_achat, prix_achat, investisseur, gps_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-    [b.plaque, b.chassis, b.marque, b.modele, b.dateAchat, b.prixAchat, b.investisseur, b.gpsId ?? null]);
+    `INSERT INTO moto (plaque, chassis, marque, modele, date_achat, prix_achat, investisseur, gps_imei, gps_puce)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+    [b.plaque, b.chassis, b.marque, b.modele, b.dateAchat, b.prixAchat, b.investisseur, b.gpsImei ?? null, b.gpsPuce ?? null]);
   return m.id;
 }
 
@@ -324,6 +331,19 @@ export class GestionController {
       const { rowCount } = await q.query('UPDATE moto_photo SET retiree_le = now() WHERE fichier = $1 AND moto = $2 AND retiree_le IS NULL', [photo, id]);
       if (!rowCount) throw new NotFoundException('Photo introuvable');
       await journaliser(q, s.id, 'photo_retiree', { moto: id, details: { photo } });
+    });
+  }
+
+  // Boîtier posé, changé ou retiré : les deux numéros sont remplacés ensemble, vide = rien
+  @Patch('motos/:id/boitier') @HttpCode(204)
+  async boitier(@Moi() s: Session, @Param('id', Identifiant) id: string, @Body(new Valider(boitierGps)) b: z.infer<typeof boitierGps>) {
+    await this.bd.tx(async (q) => {
+      const { rows: [avant] } = await q.query('SELECT investisseur, gps_imei, gps_puce FROM moto WHERE id = $1 FOR UPDATE', [id]);
+      if (!avant) throw new NotFoundException('Moto introuvable');
+      await q.query('UPDATE moto SET gps_imei = $2, gps_puce = $3 WHERE id = $1', [id, b.gpsImei ?? null, b.gpsPuce ?? null]);
+      await journaliser(q, s.id, 'boitier_gps_change', { moto: id, investisseur: avant.investisseur, details: {
+        avant: { imei: avant.gps_imei, puce: avant.gps_puce }, apres: { imei: b.gpsImei ?? null, puce: b.gpsPuce ?? null },
+      } });
     });
   }
 

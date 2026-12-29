@@ -151,7 +151,8 @@ export interface FicheMoto extends MotoAvecInvestisseur {
   chassis: string;
   dateAchat: string;
   prixAchat: number;
-  gpsId: string | null;
+  gpsImei: string | null;
+  gpsPuce: string | null;
   contrats: Contrat[];
   evenements: { id: string; type: string; note: string | null; date: string; auteur: string }[];
   papiers: PapierMoto[];

@@ -299,7 +299,7 @@ export class VuesGestionnaireController {
       if (!m) throw new NotFoundException('Moto introuvable');
       return {
         ...resumeMoto(m),
-        chassis: m.chassis, dateAchat: m.dateAchat, prixAchat: m.prixAchat, gpsId: m.gpsId, investisseur: m.investisseur,
+        chassis: m.chassis, dateAchat: m.dateAchat, prixAchat: m.prixAchat, gpsImei: m.gpsImei, gpsPuce: m.gpsPuce, investisseur: m.investisseur,
         contrats: m.contrats.map((c) => ({
           id: c.id, statut: c.statut, conducteur: c.conducteur, parametres: c.parametres, motifFin: c.motifFin,
           detteAbandonnee: c.detteAbandonnee, retard: c.etat.retard, penalitesDues: c.etat.penalitesDues,

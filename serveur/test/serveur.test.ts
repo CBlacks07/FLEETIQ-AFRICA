@@ -930,6 +930,37 @@ test('import Excel : on vérifie sans rien garder, puis tout passe d’un coup, 
   assert.ok(deux.erreurs.some((e: { message: string }) => e.message.includes('déjà un compte')));
 });
 
+test('boîtier GPS : IMEI et puce se posent, se changent et se retirent, un boîtier par moto', async () => {
+  const { rows: [m1] } = await bd.query("SELECT id FROM moto WHERE plaque = 'TG-REP1'");
+  const { rows: [m2] } = await bd.query("SELECT id FROM moto WHERE plaque <> 'TG-REP1' ORDER BY plaque LIMIT 1");
+  await ok('patron', 'PATCH', `/motos/${m1.id}/boitier`, { gpsImei: '8612 3456 7890 123', gpsPuce: '97 11 22 33' });
+  let fiche = await ok('patron', 'GET', `/motos/${m1.id}`);
+  assert.deepEqual([fiche.gpsImei, fiche.gpsPuce], ['861234567890123', '+22897112233']);
+
+  // Un IMEI avec des lettres, ou trop court : refusé
+  const mauvais = await appeler('patron', 'PATCH', `/motos/${m1.id}/boitier`, { gpsImei: '86123ABC' });
+  assert.equal(mauvais.statut, 400);
+  assert.match(JSON.stringify(mauvais.corps), /15 chiffres/);
+
+  // Le même boîtier ou la même puce sur une autre moto : refusé
+  const imeiPris = await appeler('patron', 'PATCH', `/motos/${m2.id}/boitier`, { gpsImei: '861234567890123' });
+  assert.equal(imeiPris.statut, 409);
+  assert.match(JSON.stringify(imeiPris.corps), /déjà sur une autre moto/);
+  assert.equal((await appeler('patron', 'PATCH', `/motos/${m2.id}/boitier`, { gpsPuce: '+22897112233' })).statut, 409);
+
+  // Seul le gestionnaire le change, et c'est noté au journal avec l'ancien et le nouveau
+  assert.equal((await appeler('agent', 'PATCH', `/motos/${m1.id}/boitier`, { gpsImei: '861234567890124' })).statut, 403);
+  const { rows: [j] } = await bd.query("SELECT details FROM journal WHERE action = 'boitier_gps_change' AND moto = $1", [m1.id]);
+  assert.deepEqual(j.details.apres, { imei: '861234567890123', puce: '+22897112233' });
+
+  // Rien d'envoyé : la moto n'a plus de boîtier, et ses numéros redeviennent libres
+  await ok('patron', 'PATCH', `/motos/${m1.id}/boitier`, {});
+  fiche = await ok('patron', 'GET', `/motos/${m1.id}`);
+  assert.deepEqual([fiche.gpsImei, fiche.gpsPuce], [null, null]);
+  await ok('patron', 'PATCH', `/motos/${m2.id}/boitier`, { gpsImei: '861234567890123' });
+  await ok('patron', 'PATCH', `/motos/${m2.id}/boitier`, {});
+});
+
 test('exports Excel : chaque liste se télécharge, avec la période choisie', async () => {
   const { default: lire } = await import('read-excel-file/node');
   const telecharger = async (chemin: string, qui = 'patron') => {

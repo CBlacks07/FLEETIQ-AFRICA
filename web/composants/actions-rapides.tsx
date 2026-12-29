@@ -21,7 +21,8 @@ export function AjouterMoto({ investisseurs, style, investisseur, reinvestisseme
       { nom: 'modele', label: 'Modèle' },
       { nom: 'dateAchat', label: 'Date d’achat', type: 'date' },
       { nom: 'prixAchat', label: 'Prix d’achat (FCFA)', type: 'nombre', valeur: 1300000 },
-      { nom: 'gpsId', label: 'Identifiant du boîtier GPS', facultatif: true },
+      { nom: 'gpsImei', label: 'IMEI du boîtier GPS', facultatif: true, aide: '15 chiffres, sur l’étiquette du boîtier.' },
+      { nom: 'gpsPuce', label: 'Numéro de la puce du boîtier', type: 'tel', facultatif: true, aide: 'La carte SIM glissée dans le boîtier.' },
       { nom: 'photos', label: 'Photos', type: 'photos', facultatif: true, max: 6, aide: '6 au maximum. Par exemple : devant, côté et arrière.' },
     ]} />
   );
